@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Toaster } from './components/ui.jsx';
 import './index.css';
 import { loadBackendConfig } from './lib/api.js';
+import History from './pages/History.jsx';
 import Interview from './pages/Interview.jsx';
 import Landing from './pages/Landing.jsx';
 import Lobby from './pages/Lobby.jsx';
@@ -18,6 +19,7 @@ loadBackendConfig().finally(() => {
         <Route path="/" element={<Landing />} />
         <Route path="/problems" element={<Problems />} />
         <Route path="/problems/:slug" element={<Lobby />} />
+        <Route path="/history" element={<History />} />
         <Route path="/interview/:id" element={<Interview />} />
         <Route path="/report/:id" element={<Report />} />
         <Route path="*" element={<Landing />} />

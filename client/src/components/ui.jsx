@@ -16,6 +16,7 @@ export function SiteHeader() {
         <Logo />
         <nav className="ml-auto flex items-center gap-1 text-sm" aria-label="Main">
           <NavLink to="/problems" className={navClass}>Problems</NavLink>
+          <NavLink to="/history" className={(a) => `hidden sm:block ${navClass(a)}`}>My interviews</NavLink>
           <a href="/#how-it-works" className="hidden rounded-md px-3 py-1.5 text-ink-300 hover:bg-ink-900 hover:text-ink-100 sm:block">How it works</a>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-ink-300 hover:bg-ink-900 hover:text-ink-100 sm:flex">
             GitHub <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -35,6 +36,7 @@ export function SiteFooter() {
         <p className="sm:ml-4">Practise technical interviews out loud, with feedback that tells you the truth.</p>
         <nav className="flex gap-4 sm:ml-auto" aria-label="Footer">
           <Link to="/problems" className="hover:text-ink-100">Problems</Link>
+          <Link to="/history" className="hover:text-ink-100">My interviews</Link>
           <a href="/#how-it-works" className="hover:text-ink-100">How it works</a>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-ink-100">GitHub</a>
         </nav>

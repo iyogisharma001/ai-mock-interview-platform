@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { SiteHeader, Skeleton, toast, useTitle } from '../components/ui.jsx';
 import { useMicLevel } from '../hooks/useMicLevel.js';
 import { api, currentMode, LANGUAGES } from '../lib/api.js';
+import { recordInterview } from '../lib/history.js';
 
 const DIFFICULTY = { easy: 'text-signal', medium: 'text-note', hard: 'text-alarm' };
 const DURATIONS = [30, 45, 60];
@@ -132,6 +133,7 @@ export default function Lobby() {
       localStorage.setItem('duration', String(minutes));
       const { id } = await api.createInterview({ candidateName: name.trim(), problemSlug: problem.slug, language });
       localStorage.setItem(durationKey(id), String(minutes));
+      recordInterview({ id, problem, language: isDesign ? 'markdown' : language, minutes });
       navigate(`/interview/${id}`);
     } catch (err) {
       toast(err.message, { tone: 'error' });

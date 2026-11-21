@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CircleOff, FileText, Lightbulb, Loader2, PhoneOff, Play, ScanSearch, X } from 'lucide-react';
+import { AlertTriangle, CircleOff, FileText, Laptop, Loader2, PanelLeftClose, PanelLeftOpen, PhoneOff, Play, ScanSearch, X } from 'lucide-react';
+import { Group, Panel, Separator } from 'react-resizable-panels';
+import ProblemPanel from '../components/ProblemPanel.jsx';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Kbd, Logo, Skeleton, toast, useTitle } from '../components/ui.jsx';
 import CodeEditor from '../components/CodeEditor.jsx';
@@ -35,6 +37,17 @@ function useClock(interviewId, startedAt, running) {
   return { label: remaining >= 0 ? mmss(remaining) : `+${mmss(-remaining)}`, remaining };
 }
 
+function ResizeHandle({ vertical = false }) {
+  return (
+    <Separator
+      className={`group relative shrink-0 bg-ink-800 outline-none transition-colors hover:bg-signal/60 focus-visible:bg-signal ${vertical ? 'h-px cursor-row-resize' : 'w-px cursor-col-resize'}`}
+    >
+      {/* A wider invisible grab area than the 1px line. */}
+      <span className={`absolute ${vertical ? 'inset-x-0 -inset-y-1.5' : 'inset-y-0 -inset-x-1.5'}`} aria-hidden="true" />
+    </Separator>
+  );
+}
+
 export default function Interview() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -58,6 +71,21 @@ export default function Interview() {
 
   const [highlight, setHighlight] = useState(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [smallScreenOk, setSmallScreenOk] = useState(false);
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 900);
+  useEffect(() => {
+    const onResize = () => setNarrow(window.innerWidth < 900);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const problemPanel = useRef(null);
+  const [problemCollapsed, setProblemCollapsed] = useState(false);
+  const toggleProblem = () => {
+    const panel = problemPanel.current;
+    if (!panel) return;
+    if (panel.isCollapsed()) panel.expand();
+    else panel.collapse();
+  };
   const live = iv.status === 'live';
   const clock = useClock(id, iv.session?.interview.startedAt, live);
   const lowTime = clock.remaining !== null && clock.remaining <= 300;
@@ -167,6 +195,9 @@ export default function Interview() {
       <header className="flex h-12 shrink-0 items-center gap-4 border-b border-ink-800 bg-ink-900 px-4">
         <Logo compact />
         <span className="h-4 w-px bg-ink-700" />
+        <button type="button" onClick={toggleProblem} className="rounded p-1 text-ink-400 hover:bg-ink-800 hover:text-ink-100" title={problemCollapsed ? 'Show the problem' : 'Hide the problem'} aria-label={problemCollapsed ? 'Show the problem' : 'Hide the problem'}>
+          {problemCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        </button>
         <h1 className="min-w-0 truncate text-sm font-medium">{problem.title}</h1>
         <span className="rounded border border-ink-700 px-1.5 py-0.5 text-[11px] text-ink-300">{languageLabel(interview.language)}</span>
 
@@ -194,79 +225,63 @@ export default function Interview() {
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)_22rem]">
-        <section className="hidden min-h-0 overflow-y-auto border-r border-ink-800 bg-ink-900 p-5 lg:block">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="capitalize text-note">{problem.difficulty}</span>
-            <span className="text-ink-400">{problem.topic || problem.tags.join(' · ')}</span>
-            {problem.sheetSection && <span className="truncate text-ink-400">· {problem.sheetSection}</span>}
-          </div>
-          <h2 className="mt-2 text-lg font-semibold">{problem.title}</h2>
-          <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-ink-300">{problem.description}</div>
-          {isCoding && (
-            <p className="mt-6 border-t border-ink-800 pt-4 text-xs text-ink-400">
-              {problem.hasTests ? (
-                <>{problem.totalTests} tests, {problem.totalTests - problem.sampleTests.length} hidden. Implement <code className="font-mono text-ink-100">{problem.functionName[interview.language]}</code>.</>
-              ) : (
-                <>No automatic tests for this one. Run code runs your file as it is, so call your solution with your own inputs and print the result.</>
-              )}
-            </p>
-          )}
+      <Group orientation="horizontal" className="min-h-0 flex-1" id="interview-room">
+        <Panel
+          id="problem"
+          panelRef={problemPanel}
+          defaultSize="24%"
+          minSize="16%"
+          maxSize="45%"
+          collapsible
+          collapsedSize="0%"
+          onResize={(size) => setProblemCollapsed(size.asPercentage < 1)}
+        >
+          <ProblemPanel interviewId={id} problem={problem} language={interview.language} hints={iv.hints} live={live} onHint={iv.requestHint} />
+        </Panel>
+        <ResizeHandle />
 
-          {problem.hintCount > 0 && (
-            <div className="mt-6 border-t border-ink-800 pt-4">
-              <div className="flex items-center justify-between">
-                <h3 className="flex items-center gap-1.5 text-sm font-medium"><Lightbulb className="h-4 w-4 text-note" aria-hidden="true" />Hints</h3>
-                <span className="font-mono text-xs text-ink-400">{iv.hints.length}/{problem.hintCount} used</span>
-              </div>
-              <ol className="mt-2 space-y-2">
-                {iv.hints.map((hint, i) => (
-                  // eslint-disable-next-line react/no-array-index-key
-                  <li key={i} className="rounded-md border border-ink-800 bg-ink-950 px-3 py-2 text-sm text-ink-100">
-                    <span className="mr-2 font-mono text-xs text-note">{i + 1}</span>{hint}
-                  </li>
-                ))}
-              </ol>
-              {live && iv.hints.length < problem.hintCount && (
-                <button type="button" onClick={iv.requestHint} className="mt-2 w-full rounded-md border border-ink-700 py-2 text-xs text-ink-300 hover:border-ink-600 hover:text-ink-100">
-                  {iv.hints.length ? 'Show the next hint' : 'Show a hint'}
-                </button>
-              )}
-              <p className="mt-2 text-xs text-ink-400">Each hint is a little stronger than the last. Hints you use are noted in your report.</p>
-            </div>
-          )}
-        </section>
+        <Panel id="workspace" minSize="30%">
+          <Group orientation="vertical" className="h-full" id="workspace-split">
+            <Panel id="editor" minSize="25%">
+              <section className="flex h-full min-h-0 min-w-0 flex-col" aria-label="Code editor">
+                {iv.interruption && highlight && (
+                  <div role="alert" className="flex shrink-0 items-center gap-3 border-b border-alarm/40 bg-alarm-dim px-4 py-2 text-sm">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-alarm" aria-hidden="true" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-alarm">Hold on</span>
+                    <span className="min-w-0 flex-1 truncate text-ink-100">
+                      Lines {iv.interruption.startLine}–{iv.interruption.endLine} look like {iv.interruption.timeComplexity}; target is {iv.interruption.expectedTime}.
+                    </span>
+                    <button type="button" onClick={() => { iv.dismissInterruption(); setHighlight(null); }} className="rounded p-1 text-ink-300 hover:bg-ink-800 hover:text-ink-100" aria-label="Dismiss"><X className="h-4 w-4" /></button>
+                  </div>
+                )}
+                <div className="min-h-0 flex-1">
+                  <CodeEditor
+                    language={interview.language}
+                    initialValue={iv.initialCode}
+                    readOnly={!live}
+                    highlight={highlight}
+                    onChange={handleChange}
+                    editorRef={editorRef}
+                  />
+                </div>
+              </section>
+            </Panel>
+            {isCoding && (
+              <>
+                <ResizeHandle vertical />
+                <Panel id="output" defaultSize="32%" minSize="10%" collapsible collapsedSize="0%">
+                  <div className="flex h-full min-h-0 flex-col">
+                    <div className="flex h-8 shrink-0 items-center border-b border-ink-800 bg-ink-900 px-4 font-mono text-[11px] uppercase tracking-wider text-ink-400">Output</div>
+                    <div className="min-h-0 flex-1"><Terminal lines={iv.terminal} run={iv.run} /></div>
+                  </div>
+                </Panel>
+              </>
+            )}
+          </Group>
+        </Panel>
+        <ResizeHandle />
 
-        <section className="flex min-h-0 min-w-0 flex-col">
-          {iv.interruption && highlight && (
-            <div role="alert" className="flex items-center gap-3 border-b border-alarm/40 bg-alarm-dim px-4 py-2 text-sm">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-alarm" aria-hidden="true" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-alarm">Hold on</span>
-              <span className="min-w-0 flex-1 truncate text-ink-100">
-                Lines {iv.interruption.startLine}–{iv.interruption.endLine} look like {iv.interruption.timeComplexity}; target is {iv.interruption.expectedTime}.
-              </span>
-              <button type="button" onClick={() => { iv.dismissInterruption(); setHighlight(null); }} className="rounded p-1 text-ink-300 hover:bg-ink-800 hover:text-ink-100" aria-label="Dismiss"><X className="h-4 w-4" /></button>
-            </div>
-          )}
-          <div className="min-h-0 flex-1">
-            <CodeEditor
-              language={interview.language}
-              initialValue={iv.initialCode}
-              readOnly={!live}
-              highlight={highlight}
-              onChange={handleChange}
-              editorRef={editorRef}
-            />
-          </div>
-          {isCoding && (
-            <div className="h-[34%] min-h-36 shrink-0 border-t border-ink-800">
-              <div className="flex h-8 items-center border-b border-ink-800 bg-ink-900 px-4 font-mono text-[11px] uppercase tracking-wider text-ink-400">Output</div>
-              <div className="h-[calc(100%-2rem)]"><Terminal lines={iv.terminal} run={iv.run} /></div>
-            </div>
-          )}
-        </section>
-
-        <div className="min-h-0 border-t border-ink-800 lg:border-l lg:border-t-0">
+        <Panel id="interviewer" defaultSize="26%" minSize="18%" maxSize="45%">
           <InterviewerPanel
             messages={iv.messages}
             voice={voice}
@@ -275,8 +290,19 @@ export default function Interview() {
             onSend={iv.say}
             onJump={(meta) => setHighlight({ startLine: meta.startLine, endLine: meta.endLine, key: Date.now() })}
           />
+        </Panel>
+      </Group>
+
+      {narrow && !smallScreenOk && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/95 px-6 text-center backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="small-title">
+          <div className="max-w-xs">
+            <Laptop className="mx-auto h-10 w-10 text-signal" aria-hidden="true" />
+            <h2 id="small-title" className="mt-4 text-lg font-semibold">Best on a laptop</h2>
+            <p className="mt-2 text-sm text-ink-300">The interview room needs room for the problem, your code and the interviewer side by side. On a small screen it will feel cramped.</p>
+            <button type="button" onClick={() => setSmallScreenOk(true)} className="mt-5 w-full rounded-md border border-ink-700 py-2.5 text-sm text-ink-100 hover:border-ink-600">Continue anyway</button>
+          </div>
         </div>
-      </div>
+      )}
 
       {confirmEnd && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/70 px-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="end-title">

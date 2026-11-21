@@ -1,8 +1,9 @@
+import { AlertTriangle, ArrowRight, Check, Download, Flag, Lightbulb, Link2, Loader2, Play, RotateCcw, Timer } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { Logo, useTitle } from '../components/ui.jsx';
+import { SiteHeader, toast, useTitle } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
+import { recordResult } from '../lib/history.js';
 
 const VERDICT = {
   strong_hire: { label: 'Strong hire', tone: 'text-signal' },
@@ -20,10 +21,121 @@ const SCORE_LABELS = {
   problemSolving: 'Problem solving',
 };
 
+const RUN_LABEL = {
+  accepted: 'All tests passed',
+  completed: 'Ran successfully',
+  wrong_answer: 'Wrong answer',
+  runtime_error: 'Runtime error',
+  compile_error: 'Did not compile',
+  timeout: 'Time limit exceeded',
+  memory_limit: 'Memory limit exceeded',
+  unavailable: 'Could not run',
+};
+
+// ---- Radar chart -------------------------------------------------------------------------
+
+function ScoreRadar({ scores }) {
+  const keys = Object.keys(SCORE_LABELS);
+  const size = 260;
+  const centre = size / 2;
+  const radius = 88;
+  const point = (i, value) => {
+    const angle = (Math.PI * 2 * i) / keys.length - Math.PI / 2;
+    return [centre + Math.cos(angle) * radius * (value / 10), centre + Math.sin(angle) * radius * (value / 10)];
+  };
+  const polygon = (value) => keys.map((_, i) => point(i, value).join(',')).join(' ');
+  const shape = keys.map((k, i) => point(i, scores[k]).join(',')).join(' ');
+
+  return (
+    <svg viewBox={`-70 -6 ${size + 140} ${size + 12}`} className="h-auto w-full max-w-[22rem]" role="img" aria-label={`Scores: ${keys.map((k) => `${SCORE_LABELS[k]} ${scores[k]} of 10`).join(', ')}`}>
+      {[2.5, 5, 7.5, 10].map((v) => <polygon key={v} points={polygon(v)} fill="none" stroke="var(--color-ink-700)" strokeWidth="1" />)}
+      {keys.map((_, i) => {
+        const [x, y] = point(i, 10);
+        return <line key={i} x1={centre} y1={centre} x2={x} y2={y} stroke="var(--color-ink-700)" strokeWidth="1" />;
+      })}
+      <polygon points={shape} fill="var(--color-signal)" fillOpacity="0.22" stroke="var(--color-signal)" strokeWidth="2" strokeLinejoin="round" />
+      {keys.map((k, i) => {
+        const [x, y] = point(i, scores[k]);
+        return <circle key={k} cx={x} cy={y} r="3.5" fill="var(--color-signal)" />;
+      })}
+      {keys.map((k, i) => {
+        const [x, y] = point(i, 12.4);
+        const anchor = x < centre - 8 ? 'end' : x > centre + 8 ? 'start' : 'middle';
+        return (
+          <text key={k} x={x} y={y} textAnchor={anchor} dominantBaseline="middle" fontSize="11" fill="var(--color-ink-300)">
+            {SCORE_LABELS[k]} <tspan fill="var(--color-ink-100)" fontWeight="600">{scores[k]}</tspan>
+          </text>
+        );
+      })}
+    </svg>
+  );
+}
+
+// ---- Timeline ----------------------------------------------------------------------------
+
+const mmss = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function buildTimeline(interview) {
+  if (!interview?.startedAt) return [];
+  const start = new Date(interview.startedAt).getTime();
+  const at = (value) => new Date(value || start).getTime() - start;
+  const events = [{ t: 0, icon: Play, tone: 'text-ink-300', text: 'Interview started' }];
+  for (const entry of interview.transcript || []) {
+    if (entry.kind === 'interruption') {
+      events.push({ t: at(entry.at), icon: AlertTriangle, tone: 'text-alarm', text: `Interrupted${entry.meta?.timeComplexity ? ` for ${entry.meta.timeComplexity}` : ''}${entry.meta?.startLine ? ` on lines ${entry.meta.startLine}–${entry.meta.endLine}` : ''}` });
+    } else if (entry.role === 'system' && /revealed hint/i.test(entry.text)) {
+      const n = entry.text.match(/hint (\d+) of (\d+)/i);
+      events.push({ t: at(entry.at), icon: Lightbulb, tone: 'text-note', text: n ? `Used hint ${n[1]} of ${n[2]}` : 'Used a hint' });
+    }
+  }
+  for (const run of interview.runs || []) {
+    const good = run.status === 'accepted' || run.status === 'completed';
+    events.push({
+      t: at(run.at),
+      icon: good ? Check : Timer,
+      tone: good ? 'text-signal' : 'text-fail',
+      text: `${RUN_LABEL[run.status] || run.status}${run.total ? ` · ${run.passed}/${run.total} tests` : ''}`,
+    });
+  }
+  if (interview.endedAt) events.push({ t: at(interview.endedAt), icon: Flag, tone: 'text-ink-300', text: 'Interview ended' });
+  return events.sort((a, b) => a.t - b.t);
+}
+
+function Timeline({ interview }) {
+  const events = buildTimeline(interview);
+  if (events.length < 2) return null;
+  return (
+    <section>
+      <h2 className="text-sm font-medium text-ink-400">How the interview went</h2>
+      <ol className="mt-3 space-y-0">
+        {events.map((e, i) => {
+          const Icon = e.icon;
+          return (
+            // eslint-disable-next-line react/no-array-index-key
+            <li key={i} className="relative grid grid-cols-[3.25rem_1.5rem_1fr] items-start gap-2 pb-3 text-sm">
+              <span className="pt-0.5 text-right font-mono text-xs text-ink-400">{mmss(e.t)}</span>
+              <span className="relative flex justify-center">
+                <Icon className={`relative z-10 mt-0.5 h-4 w-4 rounded-full bg-ink-950 ${e.tone}`} aria-hidden="true" />
+                {i < events.length - 1 && <span className="absolute top-5 h-full w-px bg-ink-800" aria-hidden="true" />}
+              </span>
+              <span className="text-ink-100">{e.text}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+// ---- Page --------------------------------------------------------------------------------
+
 function ScoreBar({ label, value }) {
   const tone = value >= 7 ? 'bg-signal' : value >= 5 ? 'bg-note' : 'bg-alarm';
   return (
-    <div className="grid grid-cols-[8.5rem_1fr_2rem] items-center gap-3 text-sm">
+    <div className="grid grid-cols-[7.5rem_1fr_1.5rem] items-center gap-3 text-sm">
       <span className="text-ink-300">{label}</span>
       <div className="h-1.5 rounded-full bg-ink-800" role="meter" aria-valuemin={0} aria-valuemax={10} aria-valuenow={value} aria-label={label}>
         <div className={`h-full rounded-full ${tone}`} style={{ width: `${value * 10}%` }} />
@@ -67,6 +179,7 @@ export default function Report() {
         if (cancelled) return;
         setState(data);
         if (data.status === 'queued') timer = setTimeout(poll, 2000);
+        if (data.status === 'ready' && data.report) recordResult(id, data.report);
       } catch (err) {
         if (!cancelled) setState({ status: 'error', message: err.message });
       }
@@ -78,16 +191,25 @@ export default function Report() {
     };
   }, [id]);
 
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast(id.startsWith('local-') ? 'Link copied. This report is saved in this browser only, so it opens on this device.' : 'Link copied.', { tone: 'success' });
+    } catch {
+      toast('Could not copy the link. Copy it from the address bar instead.', { tone: 'error' });
+    }
+  };
+
   const shell = (children) => (
-    <main className="mx-auto max-w-3xl px-6 py-12">
-      <Logo />
-      {children}
-    </main>
+    <div className="min-h-full">
+      <div className="print:hidden"><SiteHeader /></div>
+      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">{children}</main>
+    </div>
   );
 
   if (state.status === 'loading' || state.status === 'queued') {
     return shell(
-      <div className="mt-24 text-center">
+      <div className="mt-20 text-center">
         <Loader2 className="mx-auto h-8 w-8 animate-spin text-signal" aria-hidden="true" />
         <h1 className="mt-6 text-xl font-semibold">Writing your feedback</h1>
         <p className="mt-2 text-sm text-ink-400">Reviewing your code, test runs and the conversation. This usually takes under a minute.</p>
@@ -98,22 +220,36 @@ export default function Report() {
     return shell(<p className="mt-16 text-ink-300">This interview is still in progress. <Link className="text-signal hover:underline" to={`/interview/${id}`}>Return to it</Link> and end the session to get a report.</p>);
   }
   if (state.status !== 'ready') {
-    return shell(<p role="alert" className="mt-16 text-fail">{state.message || 'Report generation failed. Please try again later.'}</p>);
+    return shell(<p role="alert" className="mt-16 text-fail">{state.message || 'Your report could not be written. Please try again later.'}</p>);
   }
 
   const r = state.report;
-  const verdict = VERDICT[r.verdict];
+  const verdict = VERDICT[r.verdict] || VERDICT.lean_no_hire;
   const minutes = Math.max(1, Math.round((r.metrics?.durationSec || 0) / 60));
+  const slug = interview?.problem?.slug;
+  const date = interview?.startedAt ? new Date(interview.startedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
 
   return shell(
     <>
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <button type="button" onClick={() => window.print()} className="flex items-center gap-1.5 rounded-md border border-ink-700 px-3 py-1.5 text-sm text-ink-100 hover:border-ink-600">
+          <Download className="h-4 w-4" aria-hidden="true" />Download PDF
+        </button>
+        <button type="button" onClick={copyLink} className="flex items-center gap-1.5 rounded-md border border-ink-700 px-3 py-1.5 text-sm text-ink-100 hover:border-ink-600">
+          <Link2 className="h-4 w-4" aria-hidden="true" />Copy link
+        </button>
+        {slug && (
+          <Link to={`/problems/${slug}`} className="flex items-center gap-1.5 rounded-md border border-ink-700 px-3 py-1.5 text-sm text-ink-100 hover:border-ink-600">
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />Try this problem again
+          </Link>
+        )}
+      </div>
+
       <header className="mt-8 border-b border-ink-800 pb-8">
-        <p className="text-sm text-ink-400">{interview?.candidateName} · {interview?.problem?.title}</p>
+        <p className="text-sm text-ink-400">{[interview?.candidateName, interview?.problem?.title, date].filter(Boolean).join(' · ')}</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <h1 className={`text-4xl font-semibold tracking-tight ${verdict.tone}`}>{verdict.label}</h1>
-          <div className="text-right">
-            <div className="font-mono text-4xl font-semibold tabular-nums">{r.overall.toFixed(1)}<span className="text-lg text-ink-400">/10</span></div>
-          </div>
+          <div className="font-mono text-4xl font-semibold tabular-nums">{r.overall.toFixed(1)}<span className="text-lg text-ink-400">/10</span></div>
         </div>
         <p className="mt-5 leading-relaxed text-ink-100">{r.summary}</p>
         {r.generatedBy === 'heuristic' && (
@@ -123,8 +259,11 @@ export default function Report() {
         )}
       </header>
 
-      <section className="space-y-3 border-b border-ink-800 py-8">
-        {Object.entries(SCORE_LABELS).map(([key, label]) => <ScoreBar key={key} label={label} value={r.scores[key]} />)}
+      <section className="grid items-center gap-8 border-b border-ink-800 py-8 md:grid-cols-[22rem_1fr]">
+        <div className="flex justify-center"><ScoreRadar scores={r.scores} /></div>
+        <div className="space-y-3">
+          {Object.entries(SCORE_LABELS).map(([key, label]) => <ScoreBar key={key} label={label} value={r.scores[key]} />)}
+        </div>
       </section>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-ink-800 py-8 sm:grid-cols-4">
@@ -149,40 +288,45 @@ export default function Report() {
         </div>
       </dl>
 
-      <div className="space-y-8 py-8">
-        <List title="What went well" items={r.strengths} marker="+" tone="text-signal" />
-        <List title="What to work on" items={r.improvements} marker="!" tone="text-alarm" />
-
-        {r.codeReview?.length > 0 && (
-          <section>
-            <h2 className="text-sm font-medium text-ink-400">Line-by-line notes</h2>
-            <ul className="mt-2 divide-y divide-ink-800 border-y border-ink-800">
-              {r.codeReview.map((c) => (
-                <li key={`${c.lines}-${c.comment}`} className="grid grid-cols-[4.5rem_1fr] gap-3 py-2.5 text-sm">
-                  <span className="font-mono text-note">L{c.lines}</span>
-                  <span className="text-ink-100">{c.comment}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {interview?.finalCode?.trim() && (
-          <section>
-            <h2 className="text-sm font-medium text-ink-400">Final submission</h2>
-            <pre className="mt-2 overflow-x-auto rounded-lg border border-ink-800 bg-ink-900 p-4 font-mono text-[13px] leading-relaxed">
-              {interview.finalCode.split('\n').map((line, i) => (
-                // eslint-disable-next-line react/no-array-index-key
-                <div key={i}><span className="mr-4 inline-block w-6 select-none text-right text-ink-600">{i + 1}</span>{line}</div>
-              ))}
-            </pre>
-          </section>
-        )}
-
-        <List title="Practise next" items={r.nextSteps} marker="→" tone="text-note" />
+      <div className="grid gap-10 py-8 md:grid-cols-[1fr_17rem]">
+        <div className="space-y-8">
+          <List title="What went well" items={r.strengths} marker="+" tone="text-signal" />
+          <List title="What to work on" items={r.improvements} marker="!" tone="text-alarm" />
+          {r.codeReview?.length > 0 && (
+            <section>
+              <h2 className="text-sm font-medium text-ink-400">Line-by-line notes</h2>
+              <ul className="mt-2 divide-y divide-ink-800 border-y border-ink-800">
+                {r.codeReview.map((c) => (
+                  <li key={`${c.lines}-${c.comment}`} className="grid grid-cols-[4.5rem_1fr] gap-3 py-2.5 text-sm">
+                    <span className="font-mono text-note">L{c.lines}</span>
+                    <span className="text-ink-100">{c.comment}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <List title="Practise next" items={r.nextSteps} marker="→" tone="text-note" />
+        </div>
+        <Timeline interview={interview} />
       </div>
 
-      <Link to="/problems" className="inline-flex items-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-ink-950 transition hover:brightness-110">Start another interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+      {interview?.finalCode?.trim() && (
+        <section className="border-t border-ink-800 py-8">
+          <h2 className="text-sm font-medium text-ink-400">Final submission</h2>
+          <pre className="mt-2 overflow-x-auto rounded-lg border border-ink-800 bg-ink-900 p-4 font-mono text-[13px] leading-relaxed print:whitespace-pre-wrap">
+            {interview.finalCode.split('\n').map((line, i) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <div key={i}><span className="mr-4 inline-block w-6 select-none text-right text-ink-600">{i + 1}</span>{line}</div>
+            ))}
+          </pre>
+        </section>
+      )}
+
+      <div className="flex flex-wrap gap-3 print:hidden">
+        <Link to="/problems" className="inline-flex items-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-ink-950 transition hover:brightness-110">Start another interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        <Link to="/history" className="inline-flex items-center gap-2 rounded-md border border-ink-700 px-4 py-2.5 text-sm text-ink-100 hover:border-ink-600">See all my interviews</Link>
+      </div>
+      <p className="mt-8 hidden text-xs text-ink-400 print:block">Whiteboard · AI mock interview report · {window.location.href}</p>
     </>,
   );
 }

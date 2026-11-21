@@ -44,6 +44,34 @@ body {
   scrollbar-color: var(--color-ink-700) transparent;
 }
 
+/* Printing the report ("Download PDF"): swap the dark palette for ink on white paper. */
+@media print {
+  :root {
+    --color-ink-950: #ffffff;
+    --color-ink-900: #f6f7f9;
+    --color-ink-850: #f0f2f5;
+    --color-ink-800: #e3e6eb;
+    --color-ink-700: #cfd4dc;
+    --color-ink-600: #9aa2b1;
+    --color-ink-400: #5b6474;
+    --color-ink-300: #3b4352;
+    --color-ink-100: #0b0d12;
+    --color-signal: #0f8a5a;
+    --color-signal-dim: #dff3ea;
+    --color-note: #2f5fc4;
+    --color-alarm: #c4541c;
+    --color-fail: #c42a46;
+  }
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+  @page {
+    margin: 14mm;
+  }
+}
+
 /* Monaco decorations for interviewer interruptions */
 .interrupt-line {
   background: color-mix(in srgb, var(--color-alarm) 16%, transparent);
@@ -71,6 +99,35 @@ body {
   animation: toast-in 0.18s ease-out;
 }
 
+/* Interviewer tile */
+.orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--color-signal);
+  opacity: 0;
+}
+.orb-speaking .orb-ring {
+  animation: orb-ripple 1.6s ease-out infinite;
+}
+.orb-speaking .orb-ring-2 {
+  animation-delay: 0.8s;
+}
+.orb-listening .orb-ring {
+  border-color: var(--color-note);
+  animation: orb-ripple 1.6s ease-out infinite;
+}
+@keyframes orb-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
 @keyframes voice-bar {
   0%,
   100% {
@@ -89,6 +146,7 @@ body {
   .interrupt-line,
   .voice-bar,
   .toast-in,
+  .orb-ring,
   .animate-pulse,
   .animate-spin {
     animation: none;

@@ -68,13 +68,21 @@ export default function InterviewerPanel({ messages, voice, aiMode, disabled, on
   return (
     <aside className="flex h-full min-h-0 flex-col bg-ink-900">
       <header className="flex items-center gap-3 border-b border-ink-800 px-4 py-3">
-        <div className={`grid h-9 w-9 place-items-center rounded-full ${voice.speaking ? 'bg-signal-dim' : 'bg-ink-800'}`}>
-          <VoiceBars active={voice.speaking} tone="bg-signal" />
+        {/* Interviewer "video tile": an orb that ripples while it speaks and glows blue while you do. */}
+        <div className={`orb relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${voice.speaking ? 'orb-speaking' : voice.listening && voice.interim ? 'orb-listening' : ''}`} aria-hidden="true">
+          <span className="orb-ring" />
+          <span className="orb-ring orb-ring-2" />
+          <span className="relative grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-signal-dim to-ink-800 ring-1 ring-signal/30">
+            <VoiceBars active={voice.speaking} tone="bg-signal" />
+          </span>
         </div>
         <div className="min-w-0">
-          <div className="text-sm font-semibold">Interviewer</div>
+          <div className="flex items-center gap-1.5 text-sm font-semibold">
+            Interviewer
+            <span className={`h-1.5 w-1.5 rounded-full ${voice.speaking ? 'bg-signal' : 'bg-signal/50'}`} title="Connected" />
+          </div>
           <div className="truncate text-xs text-ink-400">
-            {voice.speaking ? 'Speaking…' : aiMode === 'llm' ? 'Senior engineer · listening' : 'Listening'}
+            {voice.speaking ? 'Speaking…' : voice.listening && voice.interim ? 'Hearing you…' : aiMode === 'llm' ? 'Senior engineer · listening' : 'Listening'}
           </div>
         </div>
         {speechSupport.synthesis && (
