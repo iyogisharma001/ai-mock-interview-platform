@@ -10,17 +10,29 @@ import { useLocalInterview } from '../hooks/useLocalInterview.js';
 import { isLocalId } from '../standalone/store.js';
 import { useSpeech } from '../hooks/useSpeech.js';
 import { languageLabel } from '../lib/api.js';
+import { markAttempted, markSolved } from '../lib/progress.js';
+import { durationKey } from './Lobby.jsx';
 
-function useElapsed(startedAt, running) {
+const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+/** Time left when a length was chosen in the lobby, otherwise time elapsed. */
+function useClock(interviewId, startedAt, running) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!running) return undefined;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [running]);
-  if (!startedAt) return '00:00';
-  const s = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000));
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  let minutes = 0;
+  try {
+    minutes = Number(localStorage.getItem(durationKey(interviewId))) || 0;
+  } catch {
+    /* no limit */
+  }
+  const elapsed = startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)) : 0;
+  if (!minutes) return { label: mmss(elapsed), remaining: null };
+  const remaining = minutes * 60 - elapsed;
+  return { label: remaining >= 0 ? mmss(remaining) : `+${mmss(-remaining)}`, remaining };
 }
 
 export default function Interview() {
@@ -47,12 +59,35 @@ export default function Interview() {
   const [highlight, setHighlight] = useState(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const live = iv.status === 'live';
-  const elapsed = useElapsed(iv.session?.interview.startedAt, live);
+  const clock = useClock(id, iv.session?.interview.startedAt, live);
+  const lowTime = clock.remaining !== null && clock.remaining <= 300;
+  const warned = useRef({ five: false, up: false });
+  useEffect(() => {
+    if (!live || clock.remaining === null) return;
+    if (clock.remaining <= 300 && clock.remaining > 0 && !warned.current.five) {
+      warned.current.five = true;
+      toast('5 minutes left. Start wrapping up and state your final complexity.', { tone: 'info', duration: 7000 });
+    }
+    if (clock.remaining <= 0 && !warned.current.up) {
+      warned.current.up = true;
+      toast("Time's up. Finish your thought, then end the interview for your report.", { tone: 'info', duration: 9000 });
+    }
+  }, [clock.remaining, live]);
   const isCoding = iv.session?.problem.type === 'coding';
   useTitle(iv.session?.problem.title);
   useEffect(() => {
     if (iv.error && iv.status !== 'error') toast(iv.error, { tone: /reconnect/i.test(iv.error) ? 'info' : 'error' });
   }, [iv.error, iv.status]);
+
+  useEffect(() => {
+    if (iv.session?.problem) markAttempted(iv.session.problem);
+  }, [iv.session?.problem]);
+  useEffect(() => {
+    if (iv.run.result?.status === 'accepted' && iv.session?.problem) {
+      markSolved(iv.session.problem);
+      toast('All tests passed. Nice work.', { tone: 'success' });
+    }
+  }, [iv.run.result, iv.session?.problem]);
 
   // A fresh interruption lights up the offending lines.
   useEffect(() => {
@@ -87,6 +122,7 @@ export default function Interview() {
     voice.stopListening();
     voice.hush();
     await iv.end();
+    if (iv.session?.problem && !iv.session.problem.hasTests) markSolved(iv.session.problem);
     navigate(`/report/${id}`);
   };
 
@@ -96,7 +132,7 @@ export default function Interview() {
         <div className="flex max-w-sm flex-col items-center">
           <CircleOff className="h-8 w-8 text-ink-400" aria-hidden="true" />
           <p className="mt-4 text-lg font-medium">{iv.error}</p>
-          <Link to="/" className="mt-5 rounded-md bg-ink-100 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-white">Back to problems</Link>
+          <Link to="/problems" className="mt-5 rounded-md bg-ink-100 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-white">Back to problems</Link>
         </div>
       </main>
     );
@@ -135,7 +171,7 @@ export default function Interview() {
         <span className="rounded border border-ink-700 px-1.5 py-0.5 text-[11px] text-ink-300">{languageLabel(interview.language)}</span>
 
         <div className="ml-auto flex items-center gap-2">
-          <span className={`font-mono text-sm tabular-nums ${live ? 'text-ink-100' : 'text-ink-400'}`} aria-label="Elapsed time">{elapsed}</span>
+          <span className={`font-mono text-sm tabular-nums ${!live ? 'text-ink-400' : lowTime ? 'text-alarm' : 'text-ink-100'}`} aria-label={clock.remaining === null ? 'Elapsed time' : 'Time left'} title={clock.remaining === null ? 'Elapsed time' : 'Time left'}>{clock.label}</span>
           {live && isCoding && (
             <>
               <button type="button" onClick={iv.requestReview} className="flex items-center gap-1.5 rounded-md border border-ink-700 px-3 py-1.5 text-xs text-ink-300 hover:border-ink-600 hover:text-ink-100">

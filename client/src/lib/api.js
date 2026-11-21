@@ -156,6 +156,15 @@ export const api = {
     () => request(`/problems?${new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null))}`).then((r) => r.data),
     async () => (await standalone()).listProblems(params),
   ),
+  problem: (slug) => either(
+    () => request(`/problems/${encodeURIComponent(slug)}`).then((r) => r.data),
+    async () => {
+      const { getProblem, toPublicProblem } = await import('../standalone/catalogue.js');
+      const found = await getProblem(slug);
+      if (!found) throw new Error('Problem not found');
+      return toPublicProblem(found);
+    },
+  ),
   problemMeta: () => either(
     () => request('/problems/meta').then((r) => r.data),
     async () => (await standalone()).catalogueMeta(),

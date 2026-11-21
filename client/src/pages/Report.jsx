@@ -182,7 +182,7 @@ export default function Report() {
         <List title="Practise next" items={r.nextSteps} marker="→" tone="text-note" />
       </div>
 
-      <Link to="/" className="inline-flex items-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-ink-950 transition hover:brightness-110">Start another interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+      <Link to="/problems" className="inline-flex items-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-ink-950 transition hover:brightness-110">Start another interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
     </>,
   );
 }

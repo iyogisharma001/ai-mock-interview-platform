@@ -1,7 +1,47 @@
 // Small shared UI pieces: logo, page titles, skeleton placeholders and toast notifications.
-import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, ExternalLink, Info, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
+
+export const REPO_URL = 'https://github.com/iyogisharma001/ai-mock-interview-platform';
+
+// ---- Site header and footer ----------------------------------------------------------------
+
+const navClass = ({ isActive }) => `rounded-md px-3 py-1.5 transition-colors ${isActive ? 'bg-ink-900 text-ink-100' : 'text-ink-300 hover:bg-ink-900 hover:text-ink-100'}`;
+
+export function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-40 border-b border-ink-800/80 bg-ink-950/85 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
+        <Logo />
+        <nav className="ml-auto flex items-center gap-1 text-sm" aria-label="Main">
+          <NavLink to="/problems" className={navClass}>Problems</NavLink>
+          <a href="/#how-it-works" className="hidden rounded-md px-3 py-1.5 text-ink-300 hover:bg-ink-900 hover:text-ink-100 sm:block">How it works</a>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-ink-300 hover:bg-ink-900 hover:text-ink-100 sm:flex">
+            GitHub <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+          <Link to="/problems" className="ml-1 whitespace-nowrap rounded-md bg-signal px-3 py-1.5 font-semibold text-ink-950 transition hover:brightness-110"><span className="sm:hidden">Practise</span><span className="hidden sm:inline">Start practising</span></Link>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-ink-800">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-ink-400 sm:flex-row sm:items-center sm:px-6">
+        <Logo compact />
+        <p className="sm:ml-4">Practise technical interviews out loud, with feedback that tells you the truth.</p>
+        <nav className="flex gap-4 sm:ml-auto" aria-label="Footer">
+          <Link to="/problems" className="hover:text-ink-100">Problems</Link>
+          <a href="/#how-it-works" className="hover:text-ink-100">How it works</a>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-ink-100">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  );
+}
 
 // ---- Logo --------------------------------------------------------------------------------
 
