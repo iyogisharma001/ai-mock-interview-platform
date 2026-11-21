@@ -28,13 +28,13 @@ function write(next) {
 /** Record that a problem was opened in an interview. Never downgrades a solved problem. */
 export function markAttempted(problem) {
   if (!problem?.slug || state[problem.slug]?.status === 'solved') return;
-  write({ ...state, [problem.slug]: { status: 'attempted', sheets: problem.sheets || [], at: Date.now() } });
+  write({ ...state, [problem.slug]: { ...state[problem.slug], status: 'attempted', sheets: problem.sheets || [], at: Date.now() } });
 }
 
 /** Record that every test passed (or, for problems without tests, that the interview was finished). */
 export function markSolved(problem) {
   if (!problem?.slug || state[problem.slug]?.status === 'solved') return;
-  write({ ...state, [problem.slug]: { status: 'solved', sheets: problem.sheets || [], at: Date.now() } });
+  write({ ...state, [problem.slug]: { ...state[problem.slug], status: 'solved', sheets: problem.sheets || [], at: Date.now() } });
 }
 
 export function useProgress() {
@@ -63,5 +63,34 @@ export function summarise(progress) {
   const solved = entries.filter((e) => e.status === 'solved');
   const bySheet = {};
   for (const entry of solved) for (const sheet of entry.sheets || []) bySheet[sheet] = (bySheet[sheet] || 0) + 1;
-  return { solved: solved.length, attempted: entries.length - solved.length, bySheet };
+  return { solved: solved.length, attempted: entries.filter((e) => e.status === 'attempted').length, bySheet };
+}
+
+/** Tick or untick a problem by hand from the sheet, like a checklist. */
+export function toggleSolved(problem) {
+  if (!problem?.slug) return;
+  const entry = state[problem.slug];
+  const next = { ...state };
+  if (entry?.status === 'solved') {
+    if (entry.revision) next[problem.slug] = { ...entry, status: 'attempted' };
+    else delete next[problem.slug];
+  } else {
+    next[problem.slug] = { ...entry, status: 'solved', sheets: problem.sheets || [], at: Date.now() };
+  }
+  write(next);
+}
+
+/** Star a problem to come back to it later. */
+export function toggleRevision(problem) {
+  if (!problem?.slug) return;
+  const entry = state[problem.slug];
+  const next = { ...state };
+  if (entry?.revision) {
+    const { revision, ...rest } = entry;
+    if (rest.status) next[problem.slug] = rest;
+    else delete next[problem.slug];
+  } else {
+    next[problem.slug] = { ...entry, sheets: problem.sheets || [], revision: true };
+  }
+  write(next);
 }

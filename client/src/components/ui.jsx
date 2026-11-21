@@ -1,5 +1,5 @@
 // Small shared UI pieces: logo, page titles, skeleton placeholders and toast notifications.
-import { CircleAlert, CircleCheck, ExternalLink, Info, X } from 'lucide-react';
+import { ChevronRight, CircleAlert, CircleCheck, CircleHelp, ExternalLink, History, Info, LayoutList, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 
@@ -7,22 +7,29 @@ export const REPO_URL = 'https://github.com/iyogisharma001/ai-mock-interview-pla
 
 // ---- Site header and footer ----------------------------------------------------------------
 
-const navClass = ({ isActive }) => `rounded-md px-3 py-1.5 transition-colors ${isActive ? 'bg-ink-900 text-ink-100' : 'text-ink-300 hover:bg-ink-900 hover:text-ink-100'}`;
+const navClass = ({ isActive }) => `flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${isActive ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-ink-800/70 hover:text-ink-100'}`;
 
+// A floating, rounded navigation bar that sits just below the top edge of the page.
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-ink-800/80 bg-ink-950/85 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 rounded-2xl border border-ink-800 bg-ink-900/80 px-3 shadow-lg shadow-black/30 backdrop-blur-md sm:px-4">
         <Logo />
-        <nav className="ml-auto flex items-center gap-1 text-sm" aria-label="Main">
-          <NavLink to="/problems" className={navClass}>Problems</NavLink>
-          <NavLink to="/history" className={(a) => `hidden sm:block ${navClass(a)}`}>My interviews</NavLink>
-          <a href="/#how-it-works" className="hidden rounded-md px-3 py-1.5 text-ink-300 hover:bg-ink-900 hover:text-ink-100 sm:block">How it works</a>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-ink-300 hover:bg-ink-900 hover:text-ink-100 sm:flex">
+        <nav className="mx-auto hidden items-center gap-1 text-sm md:flex" aria-label="Main">
+          <NavLink to="/problems" className={navClass}><LayoutList className="h-4 w-4" aria-hidden="true" />Problems</NavLink>
+          <NavLink to="/history" className={navClass}><History className="h-4 w-4" aria-hidden="true" />My interviews</NavLink>
+          <a href="/#how-it-works" className={navClass({ isActive: false })}><CircleHelp className="h-4 w-4" aria-hidden="true" />How it works</a>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className={navClass({ isActive: false })}>
             GitHub <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
-          <Link to="/problems" className="ml-1 whitespace-nowrap rounded-md bg-signal px-3 py-1.5 font-semibold text-ink-950 transition hover:brightness-110"><span className="sm:hidden">Practise</span><span className="hidden sm:inline">Start practising</span></Link>
         </nav>
+        <nav className="ml-auto flex items-center gap-1 text-sm md:hidden" aria-label="Main (mobile)">
+          <NavLink to="/problems" className={navClass}>Problems</NavLink>
+          <NavLink to="/history" className={navClass}>History</NavLink>
+        </nav>
+        <Link to="/problems" className="hidden items-center gap-1 whitespace-nowrap rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white transition hover:brightness-110 sm:flex md:ml-0">
+          Get started <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </div>
     </header>
   );
@@ -50,9 +57,9 @@ export function SiteFooter() {
 export function LogoMark({ className = 'h-7 w-7' }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#151923" />
-      <path d="M14 16h36a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-9 7v-7h-7a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z" fill="#1d3a30" stroke="#7ce0b4" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M27 24l-6 6 6 6M37 24l6 6-6 6" fill="none" stroke="#7ce0b4" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="64" height="64" rx="14" fill="#111113" />
+      <path d="M14 16h36a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-9 7v-7h-7a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z" fill="#12223d" stroke="#60a5fa" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M27 24l-6 6 6 6M37 24l6 6-6 6" fill="none" stroke="#60a5fa" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

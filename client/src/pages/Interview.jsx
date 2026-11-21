@@ -208,7 +208,7 @@ export default function Interview() {
               <button type="button" onClick={iv.requestReview} className="flex items-center gap-1.5 rounded-md border border-ink-700 px-3 py-1.5 text-xs text-ink-300 hover:border-ink-600 hover:text-ink-100">
                 <ScanSearch className="h-3.5 w-3.5" aria-hidden="true" />Review my code
               </button>
-              <button type="button" onClick={run} disabled={iv.run.state === 'running'} title="Ctrl + Enter" className="flex items-center gap-1.5 rounded-md bg-signal px-3 py-1.5 text-xs font-semibold text-ink-950 transition hover:brightness-110 disabled:opacity-60">
+              <button type="button" onClick={run} disabled={iv.run.state === 'running'} title="Ctrl + Enter" className="flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60">
                 {iv.run.state === 'running'
                   ? <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />Running…</>
                   : <><Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />{problem.hasTests ? 'Run tests' : 'Run code'}<span className="hidden xl:inline"><Kbd>Ctrl ↵</Kbd></span></>}

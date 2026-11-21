@@ -18,7 +18,7 @@ function ProductPreview() {
         <span className="h-2.5 w-2.5 rounded-full bg-ink-700" /><span className="h-2.5 w-2.5 rounded-full bg-ink-700" /><span className="h-2.5 w-2.5 rounded-full bg-ink-700" />
         <span className="ml-3 text-xs text-ink-400">Two Sum · Python</span>
         <span className="ml-auto font-mono text-xs text-ink-300">12:48</span>
-        <span className="flex items-center gap-1 rounded bg-signal px-2 py-0.5 text-[11px] font-semibold text-ink-950"><Play className="h-3 w-3 fill-current" />Run tests</span>
+        <span className="flex items-center gap-1 rounded bg-brand px-2 py-0.5 text-[11px] font-semibold text-white"><Play className="h-3 w-3 fill-current" />Run tests</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_15rem]">
         <div className="min-w-0 overflow-hidden border-ink-800 py-3 font-mono text-[11.5px] leading-6 sm:border-r">
@@ -78,26 +78,27 @@ export default function Landing() {
       <SiteHeader />
       <main>
         <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-40 right-0 h-[32rem] w-[32rem] rounded-full bg-signal/10 blur-3xl" aria-hidden="true" />
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-24">
+          <div className="pointer-events-none absolute -top-40 right-0 h-[32rem] w-[32rem] rounded-full bg-brand/15 blur-3xl" aria-hidden="true" />
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden="true" />
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-20">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900 px-3 py-1 text-xs text-ink-300">
-                <Sparkles className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                Free · Python, JavaScript and C++
+              <p className="inline-flex items-center gap-2 rounded-md bg-brand-dim px-2.5 py-1 text-xs font-semibold text-note">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                1,137 problems · Free · Python, JavaScript and C++
               </p>
-              <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-6xl">
-                A mock interview that talks back.
+              <h1 className="mt-5 text-5xl font-bold leading-[1.05] tracking-tight text-balance sm:text-6xl">
+                One place to practise <span className="bg-gradient-to-r from-brand to-signal bg-clip-text text-transparent">coding interviews</span>, out loud.
               </h1>
               <p className="mt-5 max-w-lg text-lg text-ink-300">
                 Practise coding interviews with an AI interviewer that watches your code, stops you when your approach is too slow, and tells you honestly how you did.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link to="/problems" className="flex items-center gap-2 rounded-lg bg-signal px-5 py-3 text-sm font-semibold text-ink-950 transition hover:brightness-110">
+                <Link to="/problems" className="flex items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110">
                   Start practising <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-                <a href="#how-it-works" className="rounded-lg border border-ink-700 px-5 py-3 text-sm font-medium text-ink-100 transition hover:border-ink-600 hover:bg-ink-900">
-                  See how it works
-                </a>
+                <Link to="/problems" className="rounded-lg bg-ink-100 px-5 py-3 text-sm font-semibold text-ink-950 transition hover:bg-white">
+                  Open the problem sheet
+                </Link>
               </div>
               <p className="mt-5 text-xs text-ink-400">No sign-up. Works in Chrome and Edge.</p>
             </div>
@@ -105,12 +106,12 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="border-y border-ink-800 bg-ink-900/40">
-          <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-8 sm:grid-cols-4 sm:px-6">
+        <section className="mx-auto max-w-6xl px-4 sm:px-6">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[['1,137', 'practice problems'], ['186', "on Striver's SDE sheet"], ['26', 'topics covered'], ['3', 'languages']].map(([value, label]) => (
-              <div key={label}>
+              <div key={label} className="rounded-2xl border border-ink-800 bg-ink-900 p-5">
                 <dt className="sr-only">{label}</dt>
-                <dd className="text-2xl font-semibold tracking-tight">{value}</dd>
+                <dd className="text-3xl font-bold tracking-tight">{value}</dd>
                 <dd className="mt-0.5 text-sm text-ink-400">{label}</dd>
               </div>
             ))}
@@ -118,12 +119,13 @@ export default function Landing() {
         </section>
 
         <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-20 sm:px-6">
-          <h2 className="text-3xl font-semibold tracking-tight">How it works</h2>
+          <p className="inline-block rounded-md bg-brand-dim px-2.5 py-1 text-xs font-semibold text-note">How it works</p>
+          <h2 className="mt-3 text-4xl font-bold tracking-tight">Three steps to interview-ready</h2>
           <p className="mt-2 max-w-xl text-ink-300">Three steps, about forty-five minutes, the same shape as a real technical round.</p>
           <ol className="mt-10 grid gap-6 md:grid-cols-3">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="rounded-xl border border-ink-800 bg-ink-900 p-6">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-signal-dim font-mono text-sm font-semibold text-signal">{i + 1}</span>
+              <li key={step.title} className="rounded-2xl border border-ink-800 bg-ink-900 p-6 transition-colors hover:border-ink-700">
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-dim font-mono text-sm font-bold text-note">{i + 1}</span>
                 <h3 className="mt-4 font-semibold">{step.title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-300">{step.body}</p>
               </li>
@@ -132,11 +134,12 @@ export default function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-          <h2 className="text-3xl font-semibold tracking-tight">Built to feel like the real thing</h2>
-          <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <p className="inline-block rounded-md bg-brand-dim px-2.5 py-1 text-xs font-semibold text-note">Features</p>
+          <h2 className="mt-3 text-4xl font-bold tracking-tight">Built to feel like the real thing</h2>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body }) => (
-              <div key={title}>
-                <Icon className="h-5 w-5 text-signal" aria-hidden="true" />
+              <div key={title} className="rounded-2xl border border-ink-800 bg-ink-900 p-6 transition-colors hover:border-ink-700">
+                <span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-dim"><Icon className="h-5 w-5 text-note" aria-hidden="true" /></span>
                 <h3 className="mt-3 font-semibold">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-300">{body}</p>
               </div>
@@ -145,13 +148,13 @@ export default function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-          <div className="flex flex-col items-start gap-6 rounded-2xl border border-ink-700 bg-gradient-to-br from-ink-900 to-signal-dim/40 p-8 sm:flex-row sm:items-center sm:p-10">
+          <div className="flex flex-col items-start gap-6 rounded-2xl border border-ink-700 bg-gradient-to-br from-ink-900 to-brand-dim p-8 sm:flex-row sm:items-center sm:p-10">
             <LogoMark className="h-12 w-12 shrink-0" />
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">Your next interview is closer than you think.</h2>
               <p className="mt-1 text-ink-300">Do one practice round today and see where you stand.</p>
             </div>
-            <Link to="/problems" className="flex shrink-0 items-center gap-2 rounded-lg bg-signal px-5 py-3 text-sm font-semibold text-ink-950 transition hover:brightness-110 sm:ml-auto">
+            <Link to="/problems" className="flex shrink-0 items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 sm:ml-auto">
               Start practising <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>

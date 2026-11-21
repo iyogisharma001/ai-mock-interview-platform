@@ -8,7 +8,7 @@ import { useMicLevel } from '../hooks/useMicLevel.js';
 import { api, currentMode, LANGUAGES } from '../lib/api.js';
 import { recordInterview } from '../lib/history.js';
 
-const DIFFICULTY = { easy: 'text-signal', medium: 'text-note', hard: 'text-alarm' };
+const DIFFICULTY = { easy: 'text-signal', medium: 'text-medium', hard: 'text-fail' };
 const DURATIONS = [30, 45, 60];
 
 export const durationKey = (interviewId) => `whiteboard:duration:${interviewId}`;
@@ -201,7 +201,7 @@ export default function Lobby() {
               required
               autoComplete="given-name"
               placeholder="What should the interviewer call you?"
-              className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-950 px-3 py-2 text-sm placeholder:text-ink-400 focus:border-signal focus:outline-none"
+              className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-950 px-3 py-2 text-sm placeholder:text-ink-400 focus:border-brand focus:outline-none"
             />
           </div>
 
@@ -210,7 +210,7 @@ export default function Lobby() {
               <legend className="text-sm text-ink-300">Language</legend>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
                 {Object.entries(LANGUAGES).map(([lang, label]) => (
-                  <label key={lang} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-sm transition-colors ${language === lang ? 'border-signal bg-signal-dim text-signal' : 'border-ink-700 text-ink-300 hover:border-ink-600'}`}>
+                  <label key={lang} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-sm transition-colors ${language === lang ? 'border-brand bg-brand-dim text-note' : 'border-ink-700 text-ink-300 hover:border-ink-600'}`}>
                     <input type="radio" name="language" value={lang} checked={language === lang} onChange={() => setLanguage(lang)} className="sr-only" />
                     {label}
                   </label>
@@ -224,7 +224,7 @@ export default function Lobby() {
             <legend className="flex items-center gap-1.5 text-sm text-ink-300"><Clock className="h-3.5 w-3.5" aria-hidden="true" />Length</legend>
             <div className="mt-1.5 grid grid-cols-3 gap-2">
               {DURATIONS.map((m) => (
-                <label key={m} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-sm transition-colors ${minutes === m ? 'border-signal bg-signal-dim text-signal' : 'border-ink-700 text-ink-300 hover:border-ink-600'}`}>
+                <label key={m} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-sm transition-colors ${minutes === m ? 'border-brand bg-brand-dim text-note' : 'border-ink-700 text-ink-300 hover:border-ink-600'}`}>
                   <input type="radio" name="minutes" value={m} checked={minutes === m} onChange={() => setMinutes(m)} className="sr-only" />
                   {m} min
                 </label>
@@ -240,7 +240,7 @@ export default function Lobby() {
           <button
             type="submit"
             disabled={starting || !problem || !name.trim()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-signal py-3 text-sm font-semibold text-ink-950 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-40"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-40"
           >
             {starting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Starting…</> : <>Start interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
           </button>

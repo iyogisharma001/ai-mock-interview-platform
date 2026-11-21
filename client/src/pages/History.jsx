@@ -12,7 +12,7 @@ const VERDICT = {
   lean_no_hire: ['Lean no hire', 'text-alarm'],
   no_hire: ['No hire', 'text-fail'],
 };
-const DIFFICULTY = { easy: 'text-signal', medium: 'text-note', hard: 'text-alarm' };
+const DIFFICULTY = { easy: 'text-signal', medium: 'text-medium', hard: 'text-fail' };
 
 /** Small line chart of overall scores, oldest to newest. */
 function Trend({ scores }) {
@@ -56,7 +56,7 @@ export default function History() {
             <HistoryIcon className="h-8 w-8 text-ink-400" aria-hidden="true" />
             <p className="mt-4 font-medium">No interviews yet</p>
             <p className="mt-1 text-sm text-ink-400">Your sessions and scores will appear here.</p>
-            <Link to="/problems" className="mt-6 inline-flex items-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-ink-950 transition hover:brightness-110">
+            <Link to="/problems" className="mt-6 inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110">
               Start your first interview<ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>

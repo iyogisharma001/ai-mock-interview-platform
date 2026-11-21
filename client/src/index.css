@@ -4,22 +4,29 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
 
-  --color-ink-950: #0b0d12;
-  --color-ink-900: #10131a;
-  --color-ink-850: #151923;
-  --color-ink-800: #1b202c;
-  --color-ink-700: #272e3d;
-  --color-ink-600: #3a4356;
-  --color-ink-400: #7d879c;
-  --color-ink-300: #a3acbf;
-  --color-ink-100: #e6e9f0;
+  /* Neutral near-black greys, in the style of developer prep sites. */
+  --color-ink-950: #09090b;
+  --color-ink-900: #111113;
+  --color-ink-850: #17171a;
+  --color-ink-800: #1f1f23;
+  --color-ink-700: #2b2b31;
+  --color-ink-600: #3f3f46;
+  --color-ink-400: #8a8a94;
+  --color-ink-300: #b3b3bc;
+  --color-ink-100: #ededef;
 
-  --color-signal: #7ce0b4;
-  --color-signal-dim: #1d3a30;
-  --color-alarm: #ff8a5c;
-  --color-alarm-dim: #40241a;
-  --color-fail: #ff6b81;
-  --color-note: #8fb4ff;
+  /* Primary action colour. */
+  --color-brand: #3b82f6;
+  --color-brand-dim: #12223d;
+
+  /* Success / easy, medium, hard. */
+  --color-signal: #22c55e;
+  --color-signal-dim: #0f2a1a;
+  --color-medium: #eab308;
+  --color-alarm: #f97316;
+  --color-alarm-dim: #34190a;
+  --color-fail: #ef4444;
+  --color-note: #60a5fa;
 }
 
 html,
@@ -59,6 +66,8 @@ body {
     --color-signal: #0f8a5a;
     --color-signal-dim: #dff3ea;
     --color-note: #2f5fc4;
+    --color-brand: #2563eb;
+    --color-medium: #a16207;
     --color-alarm: #c4541c;
     --color-fail: #c42a46;
   }
