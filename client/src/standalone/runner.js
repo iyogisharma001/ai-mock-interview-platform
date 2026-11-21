@@ -158,7 +158,7 @@ function makeWorker(source) {
   return worker;
 }
 
-export const browserLanguages = ['python', 'javascript'];
+export const browserLanguages = ['python', 'javascript', 'cpp'];
 
 /**
  * @param {{code:string, language:string, problem:object, onOutput:(stream:string, text:string)=>void}} args
@@ -169,11 +169,7 @@ export function runInBrowser({ code, language, problem, onOutput }) {
   const functionName = problem.functionName?.[language] || 'solve';
   const limits = { timeoutMs: RUN_TIMEOUT_MS, memoryMb: null, cpus: null, network: 'browser' };
 
-  if (!browserLanguages.includes(language)) {
-    onOutput('system', 'C++ needs the full interview server, which is offline right now, so this code was not executed.');
-    onOutput('system', 'Keep going: the interviewer can still review your code. Switch to Python or JavaScript to run it in the browser.');
-    return Promise.resolve({ mode: scratch ? 'scratch' : 'tests', status: 'unavailable', passed: 0, total: tests.length, durationMs: 0, compileMs: 0, timedOut: false, exitCode: null, error: 'C++ cannot run while the server is offline', stderr: '', stdoutTail: '', limits, results: [] });
-  }
+  if (language === 'cpp') return runCpp({ code, problem, tests, scratch, functionName, limits, onOutput });
 
   return new Promise((resolve) => {
     const records = [];
@@ -276,4 +272,87 @@ export function runInBrowser({ code, language, problem, onOutput }) {
     armTimer(language === 'python' && !pyReady ? PYODIDE_LOAD_TIMEOUT_MS : RUN_TIMEOUT_MS);
     worker.postMessage({ code, functionName, tests: scratch ? [] : tests.map((t) => t.input) });
   });
+}
+
+// ---------------------------------------------------------------------------------------------
+// C++: browsers can't compile it, so the site's own serverless function (api/run-cpp.mjs) builds
+// it with the same test harness as the Docker sandbox and returns what each test produced. Grading
+// against the expected answers still happens here.
+// ---------------------------------------------------------------------------------------------
+
+async function runCpp({ code, problem, tests, scratch, functionName, limits, onOutput }) {
+  const base = { mode: scratch ? 'scratch' : 'tests', total: tests.length, compileMs: 0, timedOut: false, oomKilled: false, limits: { ...limits, network: 'none' } };
+  const started = performance.now();
+  if (!scratch && !problem.cppSignature) {
+    onOutput('system', 'This problem has no C++ test harness yet, so your code is run on its own (its main() is used).');
+  }
+  const graded = !scratch && problem.cppSignature;
+  onOutput('system', 'Compiling with g++ 13 (C++17, -O2)…');
+  let data;
+  try {
+    const res = await fetch('/api/run-cpp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(graded ? { code, functionName, signature: problem.cppSignature, tests: tests.map((t) => t.input) } : { code }),
+      signal: AbortSignal.timeout(45_000),
+    });
+    data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `The C++ runner answered ${res.status}`);
+  } catch (err) {
+    const message = err.name === 'TimeoutError' ? 'The C++ compiler took too long to answer. Try running again.' : err.message || 'Could not reach the C++ runner.';
+    onOutput('stderr', message);
+    return { ...base, status: 'unavailable', passed: 0, durationMs: Math.round(performance.now() - started), exitCode: null, error: message, stderr: message, stdoutTail: '', results: [] };
+  }
+
+  const durationMs = Math.round(performance.now() - started);
+  if (data.status === 'compile_error') {
+    for (const line of data.compileError.split('\n')) if (line) onOutput('stderr', line);
+    return { ...base, status: 'compile_error', passed: 0, durationMs, exitCode: 1, error: 'Compilation failed', stderr: data.compileError.split('\n').slice(-40).join('\n'), stdoutTail: '', results: [] };
+  }
+
+  const stdoutTail = [];
+  for (const line of (data.stdout || '').split('\n')) {
+    if (!line) continue;
+    onOutput('stdout', line);
+    if (!line.startsWith('> test ')) stdoutTail.push(line);
+  }
+  const stderrLines = (data.stderr || '').split('\n').filter(Boolean);
+  for (const line of stderrLines) onOutput('stderr', line);
+
+  const records = graded ? data.records || [] : [];
+  const results = graded ? tests.map((test, index) => {
+    const rec = records[index];
+    const head = { index, hidden: Boolean(test.hidden), ms: rec?.ms ?? null };
+    let outcome;
+    if (!rec) outcome = { passed: false, status: data.status === 'timeout' ? 'timeout' : 'not_run' };
+    else if (!rec.ok) outcome = { passed: false, status: 'error', error: rec.error };
+    else {
+      const passed = matches(rec.actual, test.expected, problem.compare);
+      outcome = { passed, status: passed ? 'passed' : 'failed', actual: preview(rec.actual) };
+    }
+    if (test.hidden) return { ...head, passed: outcome.passed, status: outcome.status };
+    return { ...head, ...outcome, input: preview(test.input), expected: preview(test.expected), stdout: '' };
+  }) : [];
+  const passed = results.filter((r) => r.passed).length;
+
+  let status = graded ? 'accepted' : 'completed';
+  if (data.status === 'timeout') status = 'timeout';
+  else if (data.status === 'runtime_error' || results.some((r) => r.status === 'error')) status = 'runtime_error';
+  else if (graded && passed !== tests.length) status = 'wrong_answer';
+  if (status === 'runtime_error' && !stderrLines.length) onOutput('stderr', 'The program crashed before finishing every test (for example an out-of-range index or a stack overflow).');
+
+  return {
+    ...base,
+    mode: graded ? 'tests' : 'scratch',
+    total: graded ? tests.length : 0,
+    status,
+    passed,
+    durationMs,
+    timedOut: status === 'timeout',
+    exitCode: status === 'accepted' || status === 'completed' ? 0 : 1,
+    error: status === 'runtime_error' ? 'The program crashed' : status === 'timeout' ? 'Time limit exceeded' : null,
+    stderr: stderrLines.slice(-40).join('\n'),
+    stdoutTail: stdoutTail.slice(-40).join('\n'),
+    results,
+  };
 }

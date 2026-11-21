@@ -85,9 +85,13 @@ struct Writer {
 // `body` parses one test's arguments, calls the candidate and writes the returned value.
 template <class Body> int run(int argc, char** argv, Body body) {
   const string sentinel = argc > 1 ? argv[1] : "";
-  ifstream file("/workspace/tests.json");
   stringstream buffer;
+#ifdef SBX_STDIN
+  buffer << cin.rdbuf();  // hosted runner: tests arrive on standard input
+#else
+  ifstream file("/workspace/tests.json");
   buffer << file.rdbuf();
+#endif
   const string text = buffer.str();
   const size_t at = text.find("\"tests\":");
   if (at == string::npos) { fprintf(stderr, "harness: tests.json is missing\n"); return 2; }

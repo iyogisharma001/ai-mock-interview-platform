@@ -8,6 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import Docker from 'dockerode';
 import { env } from '../config/env.js';
 import { log } from '../utils/logger.js';
+import { cppMain } from './sandbox/cppProgram.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -74,30 +75,6 @@ const LANGUAGES = {
     env: [],
   },
 };
-
-const CPP_TYPE = /^(const\s+)?(int|long long|double|bool|char|string|vector<[\w<>\s]+>)\s*&?$/;
-
-/** Generate the C++ entry point that feeds parsed test inputs to the candidate's function. */
-function cppMain(fn, signature) {
-  if (!signature?.ret || !Array.isArray(signature.params)) throw new Error('This problem has no C++ signature');
-  for (const type of [signature.ret, ...signature.params]) if (!CPP_TYPE.test(type)) throw new Error(`Unsupported C++ type: ${type}`);
-  const plain = (type) => type.replace(/^const\s+/, '').replace(/\s*&$/, '');
-  const decls = signature.params.map((type, i) => `    ${plain(type)} a${i}; in.arg(a${i});`).join('\n');
-  const args = signature.params.map((_, i) => `a${i}`).join(', ');
-  return [
-    '#include "harness.h"',
-    '#define main candidate_main__ // a main() left in the solution must not clash with the harness',
-    '#include "solution.cpp"',
-    '#undef main',
-    'int main(int argc, char** argv) {',
-    '  return sbx::run(argc, argv, [](sbx::Reader& in, sbx::Writer& out) {',
-    decls,
-    `    out.value(${fn}(${args}));`,
-    '  });',
-    '}',
-    '',
-  ].join('\n');
-}
 
 export const SUPPORTED_LANGUAGES = Object.keys(LANGUAGES);
 

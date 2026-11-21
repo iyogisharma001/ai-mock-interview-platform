@@ -1,12 +1,11 @@
 // The problem sheet: every problem grouped into steps (by topic, or by day for Striver's SDE sheet),
 // each step a collapsible card with its own progress, and rows you can tick, star and start.
 import {
-  ArrowRight, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Info, Lightbulb, ListChecks, Mic, RotateCw, Search, SearchX, Shuffle, Star,
+  ArrowRight, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Lightbulb, ListChecks, Mic, RotateCw, Search, SearchX, Shuffle, Star,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SiteFooter, SiteHeader, Skeleton, toast, useTitle } from '../components/ui.jsx';
-import { currentMode, onModeChange } from '../lib/api.js';
 import { toggleRevision, toggleSolved, useProgress } from '../lib/progress.js';
 import { loadCatalogue } from '../standalone/catalogue.js';
 
@@ -151,9 +150,7 @@ export default function Problems() {
   const [status, setStatus] = useState('');
   const [testsOnly, setTestsOnly] = useState(false);
   const [open, setOpen] = useState(() => new Set([0]));
-  const [mode, setMode] = useState(currentMode());
   useTitle('Problem sheet');
-  useEffect(() => onModeChange(setMode), []);
 
   const load = () => {
     setFailed(false);
@@ -301,13 +298,6 @@ export default function Problems() {
             ))}
           </div>
         </div>
-
-        {mode === 'standalone' && (
-          <p className="mt-4 flex gap-2 rounded-xl border border-ink-800 bg-ink-900 px-4 py-3 text-sm text-ink-300">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-note" aria-hidden="true" />
-            <span>Running in your browser right now: Python and JavaScript work fully and your sessions are saved on this device. C++ can't be run at the moment.</span>
-          </p>
-        )}
 
         {/* Toolbar */}
         <div className="z-30 lg:sticky lg:top-[4.75rem] -mx-1 mt-6 flex flex-wrap items-center gap-2 rounded-xl bg-ink-950/90 px-1 py-2 backdrop-blur">

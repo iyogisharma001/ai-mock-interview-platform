@@ -4,6 +4,9 @@
   "buildCommand": "npm --prefix client run build",
   "outputDirectory": "client/dist",
   "framework": null,
+  "functions": {
+    "api/run-cpp.mjs": { "includeFiles": "server/src/services/sandbox/{harness.h,cppProgram.js}" }
+  },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "headers": [
     {

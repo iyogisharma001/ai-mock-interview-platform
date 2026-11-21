@@ -218,7 +218,7 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
       lines.push({ stream, text });
       setTerminal((list) => [...list, { stream, text }].slice(-MAX_TERMINAL_LINES));
     };
-    push('system', `$ run ${rec.current.language} in your browser · ${problem.current.testCases.length ? `${problem.current.testCases.length} tests` : 'scratch run'} · 5 s limit`);
+    push('system', `$ run ${rec.current.language} ${rec.current.language === 'cpp' ? 'on the hosted compiler' : 'in your browser'} · ${problem.current.testCases.length ? `${problem.current.testCases.length} tests` : 'scratch run'} · 5 s limit`);
     const result = await runInBrowser({ code: rec.current.code, language: rec.current.language, problem: problem.current, onOutput: push });
     rec.current.runs.push({ status: result.status, passed: result.passed, total: result.total, durationMs: result.durationMs, timedOut: result.timedOut, at: new Date().toISOString() });
     persist();

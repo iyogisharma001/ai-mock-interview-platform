@@ -121,7 +121,6 @@ export default function Lobby() {
   }, [slug]);
 
   const isDesign = problem?.type === 'system-design';
-  const cppOffline = language === 'cpp' && currentMode() === 'standalone';
 
   const start = async (event) => {
     event.preventDefault();
@@ -216,7 +215,6 @@ export default function Lobby() {
                   </label>
                 ))}
               </div>
-              {cppOffline && <p className="mt-2 text-xs text-alarm">C++ code can't be run right now. You can still write it and talk it through.</p>}
             </fieldset>
           )}
 

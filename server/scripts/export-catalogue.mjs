@@ -24,6 +24,7 @@ const items = problems
     sheetSection: p.sheetSection || '',
     description: p.description,
     functionName: p.functionName || null,
+    cppSignature: p.cppSignature || null,
     starterCode: p.starterCode || {},
     compare: p.compare || 'exact',
     expectedTime: p.expectedTime || '',
