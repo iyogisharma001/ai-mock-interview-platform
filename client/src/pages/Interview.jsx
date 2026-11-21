@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CircleOff, FileText, Lightbulb, Loader2, PhoneOff, Play, ScanSearch, X } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Kbd, Logo, Skeleton, toast, useTitle } from '../components/ui.jsx';
 import CodeEditor from '../components/CodeEditor.jsx';
 import InterviewerPanel from '../components/InterviewerPanel.jsx';
 import Terminal from '../components/Terminal.jsx';
@@ -47,6 +49,10 @@ export default function Interview() {
   const live = iv.status === 'live';
   const elapsed = useElapsed(iv.session?.interview.startedAt, live);
   const isCoding = iv.session?.problem.type === 'coding';
+  useTitle(iv.session?.problem.title);
+  useEffect(() => {
+    if (iv.error && iv.status !== 'error') toast(iv.error, { tone: /reconnect/i.test(iv.error) ? 'info' : 'error' });
+  }, [iv.error, iv.status]);
 
   // A fresh interruption lights up the offending lines.
   useEffect(() => {
@@ -87,15 +93,35 @@ export default function Interview() {
   if (iv.status === 'error') {
     return (
       <main className="grid h-full place-items-center px-6 text-center">
-        <div>
-          <p className="text-lg font-medium">{iv.error}</p>
-          <Link to="/" className="mt-4 inline-block text-sm text-signal hover:underline">Back to problems</Link>
+        <div className="flex max-w-sm flex-col items-center">
+          <CircleOff className="h-8 w-8 text-ink-400" aria-hidden="true" />
+          <p className="mt-4 text-lg font-medium">{iv.error}</p>
+          <Link to="/" className="mt-5 rounded-md bg-ink-100 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-white">Back to problems</Link>
         </div>
       </main>
     );
   }
   if (!iv.session || iv.initialCode === null) {
-    return <main className="grid h-full place-items-center text-sm text-ink-400">Joining interview…</main>;
+    return (
+      <div className="flex h-full flex-col" aria-busy="true" aria-label="Joining interview">
+        <div className="flex h-12 shrink-0 items-center gap-4 border-b border-ink-800 bg-ink-900 px-4">
+          <Skeleton className="h-6 w-28" />
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="ml-auto h-7 w-56" />
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)_22rem]">
+          <div className="hidden space-y-3 border-r border-ink-800 bg-ink-900 p-5 lg:block">
+            <Skeleton className="h-3 w-24" /><Skeleton className="h-6 w-2/3" />
+            <Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-11/12" /><Skeleton className="h-3 w-4/5" />
+          </div>
+          <div className="space-y-2.5 p-6">{[60, 80, 45, 70, 30].map((w) => <Skeleton key={w} className="h-3.5" style={{ width: `${w}%` }} />)}</div>
+          <div className="hidden flex-col items-center justify-center gap-3 border-l border-ink-800 text-sm text-ink-400 lg:flex">
+            <Loader2 className="h-5 w-5 animate-spin text-signal" aria-hidden="true" />
+            Your interviewer is joining…
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const { problem, interview, aiMode } = iv.session;
@@ -103,30 +129,31 @@ export default function Interview() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-center gap-4 border-b border-ink-800 bg-ink-900 px-4">
-        <Link to="/" className="font-mono text-xs uppercase tracking-[0.2em] text-signal">Whiteboard</Link>
+        <Logo compact />
         <span className="h-4 w-px bg-ink-700" />
         <h1 className="min-w-0 truncate text-sm font-medium">{problem.title}</h1>
         <span className="rounded border border-ink-700 px-1.5 py-0.5 text-[11px] text-ink-300">{languageLabel(interview.language)}</span>
 
         <div className="ml-auto flex items-center gap-2">
-          {iv.error && <span role="alert" className="max-w-64 truncate text-xs text-fail">{iv.error}</span>}
           <span className={`font-mono text-sm tabular-nums ${live ? 'text-ink-100' : 'text-ink-400'}`} aria-label="Elapsed time">{elapsed}</span>
           {live && isCoding && (
             <>
-              <button type="button" onClick={iv.requestReview} className="rounded-md border border-ink-700 px-3 py-1.5 text-xs text-ink-300 hover:border-ink-600 hover:text-ink-100">
-                Review my code
+              <button type="button" onClick={iv.requestReview} className="flex items-center gap-1.5 rounded-md border border-ink-700 px-3 py-1.5 text-xs text-ink-300 hover:border-ink-600 hover:text-ink-100">
+                <ScanSearch className="h-3.5 w-3.5" aria-hidden="true" />Review my code
               </button>
-              <button type="button" onClick={run} disabled={iv.run.state === 'running'} title="Ctrl + Enter" className="rounded-md bg-signal px-3 py-1.5 text-xs font-semibold text-ink-950 disabled:opacity-50">
-                {iv.run.state === 'running' ? 'Running…' : problem.hasTests ? 'Run tests' : 'Run code'}
+              <button type="button" onClick={run} disabled={iv.run.state === 'running'} title="Ctrl + Enter" className="flex items-center gap-1.5 rounded-md bg-signal px-3 py-1.5 text-xs font-semibold text-ink-950 transition hover:brightness-110 disabled:opacity-60">
+                {iv.run.state === 'running'
+                  ? <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />Running…</>
+                  : <><Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />{problem.hasTests ? 'Run tests' : 'Run code'}<span className="hidden xl:inline"><Kbd>Ctrl ↵</Kbd></span></>}
               </button>
             </>
           )}
           {live ? (
-            <button type="button" onClick={() => setConfirmEnd(true)} className="rounded-md border border-fail/50 px-3 py-1.5 text-xs text-fail hover:bg-fail/10">
-              End interview
+            <button type="button" onClick={() => setConfirmEnd(true)} className="flex items-center gap-1.5 rounded-md border border-fail/50 px-3 py-1.5 text-xs text-fail hover:bg-fail/10">
+              <PhoneOff className="h-3.5 w-3.5" aria-hidden="true" />End interview
             </button>
           ) : (
-            <Link to={`/report/${id}`} className="rounded-md bg-ink-100 px-3 py-1.5 text-xs font-semibold text-ink-950">View report</Link>
+            <Link to={`/report/${id}`} className="flex items-center gap-1.5 rounded-md bg-ink-100 px-3 py-1.5 text-xs font-semibold text-ink-950 hover:bg-white"><FileText className="h-3.5 w-3.5" aria-hidden="true" />View report</Link>
           )}
         </div>
       </header>
@@ -145,7 +172,7 @@ export default function Interview() {
               {problem.hasTests ? (
                 <>{problem.totalTests} tests, {problem.totalTests - problem.sampleTests.length} hidden. Implement <code className="font-mono text-ink-100">{problem.functionName[interview.language]}</code>.</>
               ) : (
-                <>No test suite. Run code executes your file as written, so call your solution with your own inputs and print the result.</>
+                <>No automatic tests for this one. Run code runs your file as it is, so call your solution with your own inputs and print the result.</>
               )}
             </p>
           )}
@@ -153,7 +180,7 @@ export default function Interview() {
           {problem.hintCount > 0 && (
             <div className="mt-6 border-t border-ink-800 pt-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-medium">Hints</h3>
+                <h3 className="flex items-center gap-1.5 text-sm font-medium"><Lightbulb className="h-4 w-4 text-note" aria-hidden="true" />Hints</h3>
                 <span className="font-mono text-xs text-ink-400">{iv.hints.length}/{problem.hintCount} used</span>
               </div>
               <ol className="mt-2 space-y-2">
@@ -169,7 +196,7 @@ export default function Interview() {
                   {iv.hints.length ? 'Show the next hint' : 'Show a hint'}
                 </button>
               )}
-              <p className="mt-2 text-xs text-ink-400">Hints get stronger in order, and each one you reveal is noted in your report.</p>
+              <p className="mt-2 text-xs text-ink-400">Each hint is a little stronger than the last. Hints you use are noted in your report.</p>
             </div>
           )}
         </section>
@@ -177,11 +204,12 @@ export default function Interview() {
         <section className="flex min-h-0 min-w-0 flex-col">
           {iv.interruption && highlight && (
             <div role="alert" className="flex items-center gap-3 border-b border-alarm/40 bg-alarm-dim px-4 py-2 text-sm">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-alarm">Hold on</span>
+              <AlertTriangle className="h-4 w-4 shrink-0 text-alarm" aria-hidden="true" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-alarm">Hold on</span>
               <span className="min-w-0 flex-1 truncate text-ink-100">
                 Lines {iv.interruption.startLine}–{iv.interruption.endLine} look like {iv.interruption.timeComplexity}; target is {iv.interruption.expectedTime}.
               </span>
-              <button type="button" onClick={() => { iv.dismissInterruption(); setHighlight(null); }} className="text-xs text-ink-300 hover:text-ink-100">Dismiss</button>
+              <button type="button" onClick={() => { iv.dismissInterruption(); setHighlight(null); }} className="rounded p-1 text-ink-300 hover:bg-ink-800 hover:text-ink-100" aria-label="Dismiss"><X className="h-4 w-4" /></button>
             </div>
           )}
           <div className="min-h-0 flex-1">
@@ -196,7 +224,7 @@ export default function Interview() {
           </div>
           {isCoding && (
             <div className="h-[34%] min-h-36 shrink-0 border-t border-ink-800">
-              <div className="flex h-8 items-center border-b border-ink-800 bg-ink-900 px-4 font-mono text-[11px] uppercase tracking-wider text-ink-400">Terminal</div>
+              <div className="flex h-8 items-center border-b border-ink-800 bg-ink-900 px-4 font-mono text-[11px] uppercase tracking-wider text-ink-400">Output</div>
               <div className="h-[calc(100%-2rem)]"><Terminal lines={iv.terminal} run={iv.run} /></div>
             </div>
           )}
@@ -215,10 +243,13 @@ export default function Interview() {
       </div>
 
       {confirmEnd && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/70 px-6" role="dialog" aria-modal="true" aria-labelledby="end-title">
-          <div className="w-full max-w-sm rounded-xl border border-ink-700 bg-ink-900 p-5">
-            <h2 id="end-title" className="text-base font-semibold">End the interview?</h2>
-            <p className="mt-2 text-sm text-ink-300">Your code is locked and the feedback report starts generating. You can't resume this session.</p>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/70 px-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="end-title">
+          <div className="toast-in w-full max-w-sm rounded-xl border border-ink-700 bg-ink-900 p-5 shadow-2xl shadow-black/50">
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-fail/15"><PhoneOff className="h-4 w-4 text-fail" aria-hidden="true" /></span>
+              <h2 id="end-title" className="text-base font-semibold">End the interview?</h2>
+            </div>
+            <p className="mt-3 text-sm text-ink-300">We'll lock your code and start writing your feedback report. You can't come back to this session afterwards.</p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirmEnd(false)} className="rounded-md border border-ink-700 px-3 py-1.5 text-sm text-ink-300 hover:text-ink-100">Keep going</button>
               <button type="button" onClick={end} className="rounded-md bg-fail px-3 py-1.5 text-sm font-semibold text-ink-950">End and get report</button>

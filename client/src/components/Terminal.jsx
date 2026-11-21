@@ -48,7 +48,7 @@ export default function Terminal({ lines, run }) {
   return (
     <div className="h-full overflow-y-auto bg-ink-950 px-4 py-3 font-mono text-[12.5px] leading-relaxed" aria-live="polite">
       {lines.length === 0 && run.state === 'idle' && (
-        <p className="text-ink-400">Run your code to execute it in an isolated container. Output appears here.</p>
+        <p className="text-ink-400">Press Run to try your code. Results and anything you print will show up here.</p>
       )}
       {lines.map((line, i) => (
         // eslint-disable-next-line react/no-array-index-key

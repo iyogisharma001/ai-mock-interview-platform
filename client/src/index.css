@@ -61,6 +61,16 @@ body {
   }
 }
 
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.toast-in {
+  animation: toast-in 0.18s ease-out;
+}
+
 @keyframes voice-bar {
   0%,
   100% {
@@ -77,7 +87,10 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .interrupt-line,
-  .voice-bar {
+  .voice-bar,
+  .toast-in,
+  .animate-pulse,
+  .animate-spin {
     animation: none;
   }
 }

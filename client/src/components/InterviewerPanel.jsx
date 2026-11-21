@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Loader2, Mic, MicOff, SendHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { speechSupport } from '../hooks/useSpeech.js';
 
 function VoiceBars({ active, tone }) {
@@ -73,7 +74,7 @@ export default function InterviewerPanel({ messages, voice, aiMode, disabled, on
         <div className="min-w-0">
           <div className="text-sm font-semibold">Interviewer</div>
           <div className="truncate text-xs text-ink-400">
-            {voice.speaking ? 'Speaking…' : aiMode === 'llm' ? 'Senior engineer · listening' : 'Rule-based mode · no API key set'}
+            {voice.speaking ? 'Speaking…' : aiMode === 'llm' ? 'Senior engineer · listening' : 'Listening'}
           </div>
         </div>
         {speechSupport.synthesis && (
@@ -81,15 +82,17 @@ export default function InterviewerPanel({ messages, voice, aiMode, disabled, on
             type="button"
             onClick={voice.toggleVoice}
             aria-pressed={voice.voiceOn}
-            className="ml-auto rounded-md border border-ink-700 px-2 py-1 text-xs text-ink-300 hover:border-ink-600 hover:text-ink-100"
+            title={voice.voiceOn ? 'Mute the interviewer' : 'Let the interviewer speak'}
+            className="ml-auto flex items-center gap-1.5 rounded-md border border-ink-700 px-2 py-1 text-xs text-ink-300 hover:border-ink-600 hover:text-ink-100"
           >
+            {voice.voiceOn ? <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> : <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />}
             {voice.voiceOn ? 'Voice on' : 'Voice off'}
           </button>
         )}
       </header>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
-        {messages.length === 0 && <p className="text-sm text-ink-400">Your interviewer is joining…</p>}
+        {messages.length === 0 && <p className="flex items-center gap-2 text-sm text-ink-400"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Your interviewer is joining…</p>}
         {messages.map((m) => <Message key={m.id} message={m} onJump={onJump} />)}
         <div ref={end} />
       </div>
@@ -99,7 +102,7 @@ export default function InterviewerPanel({ messages, voice, aiMode, disabled, on
         {voice.listening && (
           <div className="mb-2 flex min-h-5 items-center gap-2 text-xs text-ink-300">
             <VoiceBars active tone="bg-note" />
-            <span className="truncate">{voice.interim || 'Listening. Just talk.'}</span>
+            <span className="truncate">{voice.interim || 'Listening… just talk.'}</span>
           </div>
         )}
         <form onSubmit={submit} className="flex gap-2">
@@ -110,9 +113,11 @@ export default function InterviewerPanel({ messages, voice, aiMode, disabled, on
               onClick={voice.listening ? voice.stopListening : voice.startListening}
               aria-pressed={voice.listening}
               aria-label={voice.listening ? 'Mute microphone' : 'Unmute microphone'}
-              className={`shrink-0 rounded-md px-3 text-sm font-medium disabled:opacity-40 ${voice.listening ? 'bg-note text-ink-950' : 'border border-ink-700 text-ink-300 hover:text-ink-100'}`}
+              title={voice.listening ? 'Mute your microphone' : 'Answer by talking'}
+              className={`flex shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition disabled:opacity-40 ${voice.listening ? 'bg-note text-ink-950' : 'border border-ink-700 text-ink-300 hover:text-ink-100'}`}
             >
-              {voice.listening ? 'Mic on' : 'Mic'}
+              {voice.listening ? <Mic className="h-4 w-4" aria-hidden="true" /> : <MicOff className="h-4 w-4" aria-hidden="true" />}
+              <span className="hidden sm:inline">{voice.listening ? 'On' : 'Mic'}</span>
             </button>
           )}
           <input
@@ -123,11 +128,11 @@ export default function InterviewerPanel({ messages, voice, aiMode, disabled, on
             placeholder={speechSupport.recognition ? 'Or type your answer…' : 'Type your answer…'}
             className="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-950 px-3 py-2 text-sm placeholder:text-ink-400 focus:border-signal focus:outline-none disabled:opacity-40"
           />
-          <button type="submit" disabled={disabled || !draft.trim()} className="shrink-0 rounded-md bg-ink-100 px-3 text-sm font-medium text-ink-950 disabled:opacity-30">
-            Send
+          <button type="submit" disabled={disabled || !draft.trim()} aria-label="Send" className="grid shrink-0 place-items-center rounded-md bg-ink-100 px-3 text-ink-950 transition hover:bg-white disabled:opacity-30">
+            <SendHorizontal className="h-4 w-4" aria-hidden="true" />
           </button>
         </form>
-        {!speechSupport.recognition && <p className="mt-2 text-xs text-ink-400">Voice input needs Chrome or Edge. Typing works everywhere.</p>}
+        {!speechSupport.recognition && <p className="mt-2 text-xs text-ink-400">To answer by voice, open this page in Chrome or Edge. Typing works everywhere.</p>}
       </div>
     </aside>
   );

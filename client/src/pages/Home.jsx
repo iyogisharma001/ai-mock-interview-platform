@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ExternalLink, Info, ListChecks, Loader2, MessagesSquare, SearchX, Search, Shuffle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Logo, Skeleton, toast, useTitle } from '../components/ui.jsx';
 import { api, currentMode, LANGUAGES, onModeChange } from '../lib/api.js';
+
+const REPO_URL = 'https://github.com/iyogisharma001/ai-mock-interview-platform';
 
 const DIFFICULTY = { easy: 'text-signal', medium: 'text-note', hard: 'text-alarm' };
 const PAGE_SIZE = 40;
@@ -39,6 +43,10 @@ export default function Home() {
   const [selected, setSelected] = useState(null);
   const [starting, setStarting] = useState(false);
   const requestId = useRef(0);
+  useTitle('');
+  useEffect(() => {
+    if (error) toast(error, { tone: offline ? 'info' : 'error' });
+  }, [error, offline]);
 
   useEffect(() => {
     api.problemMeta().then(setMeta).catch((err) => {
@@ -127,17 +135,32 @@ export default function Home() {
   let lastSection = null;
 
   return (
-    <main className="mx-auto grid min-h-full max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:py-16">
+    <div className="min-h-full">
+    <header className="sticky top-0 z-40 border-b border-ink-800/80 bg-ink-950/85 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
+        <Logo />
+        <nav className="ml-auto flex items-center gap-1 text-sm">
+          <a href="#problems" className="rounded-md px-3 py-1.5 text-ink-300 hover:bg-ink-900 hover:text-ink-100">Problems</a>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-ink-300 hover:bg-ink-900 hover:text-ink-100">
+            GitHub <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </nav>
+      </div>
+    </header>
+    <main className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:py-14">
       <section className="min-w-0">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-signal">Whiteboard</p>
+        <p className="inline-flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900 px-3 py-1 text-xs text-ink-300">
+          <MessagesSquare className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+          AI interviewer · {meta ? meta.total.toLocaleString() : '1,100+'} problems · Python, JavaScript, C++
+        </p>
         <h1 className="mt-3 max-w-xl text-4xl font-semibold leading-tight tracking-tight text-balance sm:text-5xl">
           A mock interview that talks back.
         </h1>
         <p className="mt-4 max-w-lg text-ink-300">
-          Solve a problem out loud while an AI interviewer watches your editor, cuts in when your approach is too slow, runs your code in a sandbox and writes up honest feedback.
+          Solve a problem out loud while an AI interviewer watches your code, stops you when your approach is too slow, runs your solution and writes you honest feedback.
         </p>
 
-        <div className="mt-10 flex flex-wrap items-center gap-2">
+        <div id="problems" className="mt-10 flex scroll-mt-20 flex-wrap items-center gap-2">
           <Chip active={!filters.sheet && !filters.tests} onClick={() => setFilters((f) => ({ ...f, sheet: '', tests: '' }))}>
             All problems{meta ? ` · ${meta.total}` : ''}
           </Chip>
@@ -148,14 +171,17 @@ export default function Home() {
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by title…"
-            aria-label="Search problems"
-            className="min-w-48 flex-1 rounded-md border border-ink-700 bg-ink-950 px-3 py-2 text-sm placeholder:text-ink-400 focus:border-signal focus:outline-none"
-          />
+          <div className="relative min-w-48 flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search problems…"
+              aria-label="Search problems"
+              className="w-full rounded-md border border-ink-700 bg-ink-950 py-2 pl-9 pr-3 text-sm placeholder:text-ink-400 focus:border-signal focus:outline-none"
+            />
+          </div>
           <select aria-label="Topic" value={filters.topic} onChange={(e) => setFilters((f) => ({ ...f, topic: e.target.value }))} className={selectClass}>
             <option value="">All topics</option>
             {meta?.topics.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.count})</option>)}
@@ -176,7 +202,7 @@ export default function Home() {
                 Clear filters
               </button>
             )}
-            <button type="button" className="text-signal hover:underline disabled:opacity-40" disabled={!list.total} onClick={surprise}>Surprise me</button>
+            <button type="button" className="flex items-center gap-1.5 text-signal hover:underline disabled:opacity-40" disabled={!list.total} onClick={surprise}><Shuffle className="h-3.5 w-3.5" aria-hidden="true" />Surprise me</button>
           </span>
         </div>
 
@@ -199,16 +225,27 @@ export default function Home() {
                     <span className="block truncate text-sm font-medium">{p.title}</span>
                     <span className="block truncate text-xs text-ink-400">{p.topic}</span>
                   </span>
-                  {p.hasTests && <span className="hidden rounded border border-ink-700 px-1.5 py-0.5 text-[11px] text-ink-300 sm:inline">Tests</span>}
+                  {p.hasTests && <span className="hidden items-center gap-1 rounded border border-ink-700 px-1.5 py-0.5 text-[11px] text-ink-300 sm:inline-flex" title="Graded by automatic tests"><ListChecks className="h-3 w-3" aria-hidden="true" />Tests</span>}
                   {p.type === 'system-design' && <span className="rounded border border-ink-700 px-1.5 py-0.5 text-[11px] text-ink-300">Design</span>}
                   <span className={`w-14 shrink-0 text-right text-xs capitalize ${DIFFICULTY[p.difficulty]}`}>{p.difficulty}</span>
                 </button>
               </li>
             );
           })}
+          {loading && list.items.length === 0 && Array.from({ length: 8 }, (_, i) => (
+            <li key={i} className="flex items-center gap-3 border-t border-ink-800 px-3 py-3.5 first:border-t-0">
+              <Skeleton className="h-2 w-2 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className={['h-3.5 w-2/5', 'h-3.5 w-3/5', 'h-3.5 w-1/2'][i % 3]} />
+                <Skeleton className="h-2.5 w-20" />
+              </div>
+              <Skeleton className="h-3 w-12" />
+            </li>
+          ))}
           {!loading && list.items.length === 0 && (
-            <li className="px-3 py-8 text-center text-sm text-ink-400">
-              {offline ? 'Waiting for the interview server. This page will load the problems by itself when it is back.' : 'No problems match those filters.'}
+            <li className="flex flex-col items-center gap-2 px-3 py-12 text-center text-sm text-ink-400">
+              <SearchX className="h-6 w-6" aria-hidden="true" />
+              {offline ? 'Getting the problems ready. This page will load them by itself in a moment.' : 'No problems match those filters.'}
             </li>
           )}
         </ul>
@@ -225,11 +262,12 @@ export default function Home() {
         )}
       </section>
 
-      <form onSubmit={start} className="h-fit rounded-xl border border-ink-800 bg-ink-900 p-5 lg:sticky lg:top-10">
+      <form onSubmit={start} className="h-fit rounded-xl border border-ink-800 bg-ink-900 p-5 shadow-xl shadow-black/20 lg:sticky lg:top-20">
         <h2 className="text-lg font-semibold">Start a session</h2>
         {mode === 'standalone' && (
-          <p className="mt-2 rounded-md border border-ink-700 bg-ink-950 px-3 py-2 text-xs leading-relaxed text-ink-300">
-            Browser mode: Python and JavaScript run right here in your browser and your session is saved on this device. C++ runs only when the full server is online.
+          <p className="mt-3 flex gap-2 rounded-md border border-ink-700 bg-ink-950 px-3 py-2.5 text-xs leading-relaxed text-ink-300">
+            <Info className="mt-px h-3.5 w-3.5 shrink-0 text-note" aria-hidden="true" />
+            <span>Running in your browser right now: Python and JavaScript work fully and your session is saved on this device. C++ can't be run at the moment.</span>
           </p>
         )}
 
@@ -272,15 +310,17 @@ export default function Home() {
         <button
           type="submit"
           disabled={starting || !selected || !name.trim()}
-          className="mt-6 w-full rounded-md bg-signal py-2.5 text-sm font-semibold text-ink-950 transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="mt-6 w-full rounded-md bg-signal py-2.5 text-sm font-semibold text-ink-950 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-40"
         >
-          {starting ? 'Starting…' : 'Start interview'}
+          <span className="flex items-center justify-center gap-2">
+            {starting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Starting…</> : <>Start interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
+          </span>
         </button>
-        {error && <p role="alert" className={`mt-3 text-sm ${offline ? 'text-alarm' : 'text-fail'}`}>{error}</p>}
         <p className="mt-4 text-xs leading-relaxed text-ink-400">
-          Use Chrome or Edge with headphones for voice. Your code runs in a locked-down container: 128 MB, half a CPU, 5 seconds, no network.
+          Works best in Chrome or Edge, with headphones if you want to talk. Your code runs privately in a secure sandbox.
         </p>
       </form>
     </main>
+    </div>
   );
 }

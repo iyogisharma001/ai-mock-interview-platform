@@ -4,9 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Whiteboard · AI mock interviews</title>
+    <meta name="description" content="Practise coding interviews out loud with an AI interviewer that watches your code, cuts in when your approach is too slow, runs your code and writes honest feedback. 1,100+ problems in Python, JavaScript and C++." />
+    <meta name="theme-color" content="#0b0d12" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Link previews (WhatsApp, LinkedIn, X, Slack) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Whiteboard" />
+    <meta property="og:title" content="Whiteboard · A mock interview that talks back" />
+    <meta property="og:description" content="An AI interviewer that watches your code, cuts in when it's slow, and writes honest feedback. 1,100+ problems." />
+    <meta property="og:image" content="https://ai-mock-interview-platform-neon.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shown until the app has started (React replaces it), so the page is never blank. -->
+    <div id="root">
+      <div style="height:100%;display:grid;place-items:center;background:#0b0d12">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:14px;font-family:Inter,system-ui,sans-serif;color:#7d879c;font-size:13px">
+          <img src="/favicon.svg" alt="" width="44" height="44" style="animation:splash 1.4s ease-in-out infinite" />
+          Loading Whiteboard…
+        </div>
+      </div>
+      <style>@keyframes splash{50%{opacity:.45;transform:scale(.94)}}@media (prefers-reduced-motion:reduce){img{animation:none!important}}</style>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

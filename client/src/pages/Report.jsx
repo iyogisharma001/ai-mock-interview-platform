@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { Logo, useTitle } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 
 const VERDICT = {
@@ -52,6 +54,7 @@ export default function Report() {
   const { id } = useParams();
   const [state, setState] = useState({ status: 'loading' });
   const [interview, setInterview] = useState(null);
+  useTitle(interview?.problem?.title ? `Feedback: ${interview.problem.title}` : 'Your feedback');
 
   useEffect(() => {
     let cancelled = false;
@@ -77,7 +80,7 @@ export default function Report() {
 
   const shell = (children) => (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <Link to="/" className="font-mono text-xs uppercase tracking-[0.2em] text-signal">Whiteboard</Link>
+      <Logo />
       {children}
     </main>
   );
@@ -85,7 +88,7 @@ export default function Report() {
   if (state.status === 'loading' || state.status === 'queued') {
     return shell(
       <div className="mt-24 text-center">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-ink-700 border-t-signal" />
+        <Loader2 className="mx-auto h-8 w-8 animate-spin text-signal" aria-hidden="true" />
         <h1 className="mt-6 text-xl font-semibold">Writing your feedback</h1>
         <p className="mt-2 text-sm text-ink-400">Reviewing your code, test runs and the conversation. This usually takes under a minute.</p>
       </div>,
@@ -179,7 +182,7 @@ export default function Report() {
         <List title="Practise next" items={r.nextSteps} marker="→" tone="text-note" />
       </div>
 
-      <Link to="/" className="inline-block rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-ink-950">Start another interview</Link>
+      <Link to="/" className="inline-flex items-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-ink-950 transition hover:brightness-110">Start another interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
     </>,
   );
 }
