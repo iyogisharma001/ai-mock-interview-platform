@@ -1,6 +1,6 @@
-import { ArrowRight, FileText, Lightbulb, ListChecks, Mic, Play, ScanSearch, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, FileText, Lightbulb, ListChecks, Mic, Play, ScanSearch, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { LogoMark, SiteFooter, SiteHeader, useTitle } from '../components/ui.jsx';
+import { SiteFooter, SiteHeader, useTitle } from '../components/ui.jsx';
 
 // An illustrated, non-interactive version of the interview screen, so visitors see the product.
 function ProductPreview() {
@@ -13,8 +13,8 @@ function ProductPreview() {
     ['    return', ' []'],
   ];
   return (
-    <div className="relative overflow-hidden rounded-xl border border-ink-700 bg-ink-900 shadow-2xl shadow-black/50" aria-label="Preview of an interview in progress" role="img">
-      <div className="flex h-9 items-center gap-2 border-b border-ink-800 px-3">
+    <div className="relative overflow-hidden rounded-lg border border-ink-700 bg-ink-950 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-8px_rgba(0,0,0,0.12)]" aria-label="Preview of an interview in progress" role="img">
+      <div className="flex h-9 items-center gap-2 border-b border-ink-800 bg-ink-900 px-3">
         <span className="h-2.5 w-2.5 rounded-full bg-ink-700" /><span className="h-2.5 w-2.5 rounded-full bg-ink-700" /><span className="h-2.5 w-2.5 rounded-full bg-ink-700" />
         <span className="ml-3 text-xs text-ink-400">Two Sum · Python</span>
         <span className="ml-auto font-mono text-xs text-ink-300">12:48</span>
@@ -57,18 +57,23 @@ function ProductPreview() {
 }
 
 const FEATURES = [
-  { icon: Mic, title: 'An interviewer you can talk to', body: 'Explain your thinking out loud. It listens, asks follow-ups, and answers in a natural voice.' },
-  { icon: ScanSearch, title: 'It reads your code as you type', body: 'Write a nested loop where a linear answer exists and it stops you, pointing at the exact lines.' },
-  { icon: ShieldCheck, title: 'Runs your code for real', body: 'Visible and hidden tests run in a secure sandbox, including large inputs that catch slow solutions.' },
-  { icon: Lightbulb, title: 'Hints when you are stuck', body: 'Unlock nudges one at a time, from gentle to strong. Every hint you use is noted honestly.' },
-  { icon: FileText, title: 'Feedback that tells the truth', body: 'A hire or no-hire verdict, scores on five skills, and line-by-line notes on your final code.' },
-  { icon: ListChecks, title: '1,137 problems, Striver included', body: "Every topic from arrays to graphs and system design, plus Striver's full SDE sheet with progress tracking." },
+  { icon: Mic, title: 'Talk through your approach', body: 'Speak or type. The interviewer listens, asks follow-up questions and answers out loud, the way a person would on a video call.' },
+  { icon: ScanSearch, title: 'Interrupted when you go off track', body: 'Start writing an O(n²) loop where a linear solution exists and it stops you, pointing at the lines in question.' },
+  { icon: ShieldCheck, title: 'Code runs against real tests', body: 'Visible and hidden test cases, including large inputs that only a fast enough solution gets through in time.' },
+  { icon: Lightbulb, title: 'Hints, one at a time', body: 'Each problem has graded hints. Using one is fine, but it is noted in your report, as it would be in a real interview.' },
+  { icon: FileText, title: 'A written report afterwards', body: 'A hire or no-hire verdict, scores for problem solving, code quality, communication, testing and complexity, and notes on your code.' },
+  { icon: ListChecks, title: 'Track what you have solved', body: "Tick problems off, mark them for revision and work through the topic roadmap or Striver's SDE sheet day by day." },
 ];
 
 const STEPS = [
-  { title: 'Pick a problem', body: 'Search 1,137 problems by topic, difficulty or sheet, or let us surprise you.' },
-  { title: 'Solve it out loud', body: 'Talk through your idea, write code, run tests. The interviewer pushes back like a real one.' },
-  { title: 'Get your report', body: 'See exactly where you lost points and what to practise next.' },
+  { title: 'Choose a problem', body: 'Pick from 1,137 problems by topic, difficulty or sheet. Set the length: 30, 45 or 60 minutes.' },
+  { title: 'Solve it out loud', body: 'Explain your idea first, then code it in Python, JavaScript or C++ and run the tests.' },
+  { title: 'Read your report', body: 'See where you lost marks and which topics to practise next.' },
+];
+
+const TOPICS = [
+  ['Arrays', 82], ['Strings', 95], ['Linked List', 52], ['Binary Search', 53], ['Trees', 92], ['Graphs', 83],
+  ['Dynamic Programming', 116], ['Greedy', 46], ['Stack', 47], ['Heap', 42], ['Backtracking', 42], ['System Design', 20],
 ];
 
 export default function Landing() {
@@ -77,85 +82,105 @@ export default function Landing() {
     <div className="min-h-full">
       <SiteHeader />
       <main>
-        <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-40 right-0 h-[32rem] w-[32rem] rounded-full bg-brand/15 blur-3xl" aria-hidden="true" />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden="true" />
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-20">
+        <section className="border-b border-ink-800">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:py-20">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-md bg-brand-dim px-2.5 py-1 text-xs font-semibold text-note">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                1,137 problems · Free · Python, JavaScript and C++
-              </p>
-              <h1 className="mt-5 text-5xl font-bold leading-[1.05] tracking-tight text-balance sm:text-6xl">
-                One place to practise <span className="bg-gradient-to-r from-brand to-signal bg-clip-text text-transparent">coding interviews</span>, out loud.
+              <p className="text-sm font-medium text-brand">Mock interviews for software engineers</p>
+              <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight text-balance sm:text-5xl">
+                Practise coding interviews with an interviewer that talks back.
               </h1>
-              <p className="mt-5 max-w-lg text-lg text-ink-300">
-                Practise coding interviews with an AI interviewer that watches your code, stops you when your approach is too slow, and tells you honestly how you did.
+              <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-300">
+                Solve a problem while explaining your thinking. The interviewer follows your code as you write it, asks questions, and stops you if your approach is too slow.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link to="/problems" className="flex items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110">
-                  Start practising <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <Link to="/problems" className="flex items-center gap-2 rounded-md bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1d4ed8]">
+                  Start an interview <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-                <Link to="/problems" className="rounded-lg bg-ink-100 px-5 py-3 text-sm font-semibold text-ink-950 transition hover:bg-white">
-                  Open the problem sheet
-                </Link>
+                <a href="#how-it-works" className="rounded-md border border-ink-700 bg-ink-950 px-5 py-2.5 text-sm font-medium text-ink-100 transition-colors hover:bg-ink-900">
+                  How it works
+                </a>
               </div>
-              <p className="mt-5 text-xs text-ink-400">No sign-up. Works in Chrome and Edge.</p>
+              <p className="mt-6 text-sm text-ink-400">Free, no account needed. Works best in Chrome or Edge on a laptop.</p>
             </div>
             <ProductPreview />
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 sm:px-6">
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[['1,137', 'practice problems'], ['186', "on Striver's SDE sheet"], ['26', 'topics covered'], ['3', 'languages']].map(([value, label]) => (
-              <div key={label} className="rounded-2xl border border-ink-800 bg-ink-900 p-5">
+        <section className="border-b border-ink-800 bg-ink-900">
+          <dl className="mx-auto grid max-w-6xl grid-cols-2 divide-ink-800 px-4 sm:grid-cols-4 sm:divide-x sm:px-6">
+            {[['1,137', 'problems'], ['186', "from Striver's SDE sheet"], ['26', 'topics'], ['3', 'languages: Python, JavaScript, C++']].map(([value, label]) => (
+              <div key={label} className="py-6 sm:px-6 sm:first:pl-0">
                 <dt className="sr-only">{label}</dt>
-                <dd className="text-3xl font-bold tracking-tight">{value}</dd>
+                <dd className="text-2xl font-semibold tracking-tight">{value}</dd>
                 <dd className="mt-0.5 text-sm text-ink-400">{label}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-20 sm:px-6">
-          <p className="inline-block rounded-md bg-brand-dim px-2.5 py-1 text-xs font-semibold text-note">How it works</p>
-          <h2 className="mt-3 text-4xl font-bold tracking-tight">Three steps to interview-ready</h2>
-          <p className="mt-2 max-w-xl text-ink-300">Three steps, about forty-five minutes, the same shape as a real technical round.</p>
-          <ol className="mt-10 grid gap-6 md:grid-cols-3">
+        <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-16 sm:px-6 lg:py-20">
+          <h2 className="text-3xl font-semibold tracking-tight">How it works</h2>
+          <p className="mt-2 max-w-xl text-ink-300">A session follows the same shape as a real technical round and takes about 45 minutes.</p>
+          <ol className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="rounded-2xl border border-ink-800 bg-ink-900 p-6 transition-colors hover:border-ink-700">
-                <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-dim font-mono text-sm font-bold text-note">{i + 1}</span>
-                <h3 className="mt-4 font-semibold">{step.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-300">{step.body}</p>
+              <li key={step.title} className="border-t border-ink-800 pt-5">
+                <span className="font-mono text-sm text-ink-400">Step {i + 1}</span>
+                <h3 className="mt-1.5 text-lg font-semibold">{step.title}</h3>
+                <p className="mt-1.5 leading-relaxed text-ink-300">{step.body}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-          <p className="inline-block rounded-md bg-brand-dim px-2.5 py-1 text-xs font-semibold text-note">Features</p>
-          <h2 className="mt-3 text-4xl font-bold tracking-tight">Built to feel like the real thing</h2>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, body }) => (
-              <div key={title} className="rounded-2xl border border-ink-800 bg-ink-900 p-6 transition-colors hover:border-ink-700">
-                <span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-dim"><Icon className="h-5 w-5 text-note" aria-hidden="true" /></span>
-                <h3 className="mt-3 font-semibold">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-300">{body}</p>
-              </div>
-            ))}
+        <section className="border-t border-ink-800 bg-ink-900">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <h2 className="text-3xl font-semibold tracking-tight">What you get</h2>
+            <div className="mt-10 grid gap-x-12 gap-y-10 md:grid-cols-2">
+              {FEATURES.map(({ icon: Icon, title, body }) => (
+                <div key={title} className="flex gap-4">
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+                  <div>
+                    <h3 className="font-semibold">{title}</h3>
+                    <p className="mt-1 leading-relaxed text-ink-300">{body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-          <div className="flex flex-col items-start gap-6 rounded-2xl border border-ink-700 bg-gradient-to-br from-ink-900 to-brand-dim p-8 sm:flex-row sm:items-center sm:p-10">
-            <LogoMark className="h-12 w-12 shrink-0" />
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight">Your next interview is closer than you think.</h2>
-              <p className="mt-1 text-ink-300">Do one practice round today and see where you stand.</p>
+        <section className="border-t border-ink-800">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-3xl font-semibold tracking-tight">Problems by topic</h2>
+                <p className="mt-2 text-ink-300">Every common interview topic, from arrays to system design.</p>
+              </div>
+              <Link to="/problems" className="flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+                See all 26 topics <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </div>
-            <Link to="/problems" className="flex shrink-0 items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 sm:ml-auto">
-              Start practising <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ul className="mt-8 grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+              {TOPICS.map(([name, count]) => (
+                <li key={name} className="border-b border-ink-800">
+                  <Link to="/problems" className="flex items-center justify-between py-3.5 hover:text-brand">
+                    <span className="font-medium">{name}</span>
+                    <span className="text-sm text-ink-400">{count} problems</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="border-t border-ink-800 bg-ink-900">
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-5 px-4 py-14 sm:flex-row sm:items-center sm:px-6">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">Try one interview today</h2>
+              <p className="mt-1 text-ink-300">Pick an easy problem, talk it through, and read the report.</p>
+            </div>
+            <Link to="/problems" className="flex shrink-0 items-center gap-2 rounded-md bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#1d4ed8] sm:ml-auto">
+              Start an interview <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </section>

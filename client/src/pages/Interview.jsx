@@ -160,7 +160,7 @@ export default function Interview() {
         <div className="flex max-w-sm flex-col items-center">
           <CircleOff className="h-8 w-8 text-ink-400" aria-hidden="true" />
           <p className="mt-4 text-lg font-medium">{iv.error}</p>
-          <Link to="/problems" className="mt-5 rounded-md bg-ink-100 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-white">Back to problems</Link>
+          <Link to="/problems" className="mt-5 rounded-md bg-ink-100 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-ink-300">Back to problems</Link>
         </div>
       </main>
     );
@@ -208,7 +208,7 @@ export default function Interview() {
               <button type="button" onClick={iv.requestReview} className="flex items-center gap-1.5 rounded-md border border-ink-700 px-3 py-1.5 text-xs text-ink-300 hover:border-ink-600 hover:text-ink-100">
                 <ScanSearch className="h-3.5 w-3.5" aria-hidden="true" />Review my code
               </button>
-              <button type="button" onClick={run} disabled={iv.run.state === 'running'} title="Ctrl + Enter" className="flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60">
+              <button type="button" onClick={run} disabled={iv.run.state === 'running'} title="Ctrl + Enter" className="flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1d4ed8] disabled:opacity-60">
                 {iv.run.state === 'running'
                   ? <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />Running…</>
                   : <><Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />{problem.hasTests ? 'Run tests' : 'Run code'}<span className="hidden xl:inline"><Kbd>Ctrl ↵</Kbd></span></>}
@@ -220,7 +220,7 @@ export default function Interview() {
               <PhoneOff className="h-3.5 w-3.5" aria-hidden="true" />End interview
             </button>
           ) : (
-            <Link to={`/report/${id}`} className="flex items-center gap-1.5 rounded-md bg-ink-100 px-3 py-1.5 text-xs font-semibold text-ink-950 hover:bg-white"><FileText className="h-3.5 w-3.5" aria-hidden="true" />View report</Link>
+            <Link to={`/report/${id}`} className="flex items-center gap-1.5 rounded-md bg-ink-100 px-3 py-1.5 text-xs font-semibold text-ink-950 hover:bg-ink-300"><FileText className="h-3.5 w-3.5" aria-hidden="true" />View report</Link>
           )}
         </div>
       </header>
@@ -294,7 +294,7 @@ export default function Interview() {
       </Group>
 
       {narrow && !smallScreenOk && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/95 px-6 text-center backdrop-blur" role="dialog" aria-modal="true" aria-labelledby="small-title">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/95 px-6 text-center" role="dialog" aria-modal="true" aria-labelledby="small-title">
           <div className="max-w-xs">
             <Laptop className="mx-auto h-10 w-10 text-signal" aria-hidden="true" />
             <h2 id="small-title" className="mt-4 text-lg font-semibold">Best on a laptop</h2>
@@ -305,8 +305,8 @@ export default function Interview() {
       )}
 
       {confirmEnd && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950/70 px-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="end-title">
-          <div className="toast-in w-full max-w-sm rounded-xl border border-ink-700 bg-ink-900 p-5 shadow-2xl shadow-black/50">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink-100/40 px-6" role="dialog" aria-modal="true" aria-labelledby="end-title">
+          <div className="toast-in w-full max-w-sm rounded-xl border border-ink-700 bg-ink-900 p-5 shadow-sm">
             <div className="flex items-center gap-2.5">
               <span className="grid h-8 w-8 place-items-center rounded-full bg-fail/15"><PhoneOff className="h-4 w-4 text-fail" aria-hidden="true" /></span>
               <h2 id="end-title" className="text-base font-semibold">End the interview?</h2>

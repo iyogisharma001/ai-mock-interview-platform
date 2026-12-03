@@ -255,7 +255,7 @@ export default function Problems() {
       <main className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-8 sm:px-6 ${resume ? 'pb-28' : 'pb-12'}`}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Problem sheet</h1>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Problem sheet</h1>
             <p className="mt-1.5 text-ink-300">Work through it step by step. Tick what you've solved, star what to revise, and practise any problem as a live interview.</p>
           </div>
           <div className="flex rounded-xl border border-ink-800 bg-ink-900 p-1" role="tablist" aria-label="Sheet">
@@ -276,13 +276,13 @@ export default function Problems() {
 
         {/* Progress overview */}
         <div className="mt-6 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)]">
-          <div className="rounded-2xl border border-ink-800 bg-gradient-to-br from-ink-900 to-ink-850 p-5">
+          <div className="rounded-xl border border-ink-800 bg-ink-950 p-5">
             <div className="flex items-baseline justify-between">
               <span className="text-sm text-ink-300">Your progress</span>
               <span className="font-mono text-xs text-ink-400">{totals.solved} / {totals.total} solved</span>
             </div>
-            <div className="mt-2 text-4xl font-bold tracking-tight">{pct}<span className="text-xl text-ink-400">%</span></div>
-            <div className="mt-3"><Bar value={totals.solved} total={totals.total} height="h-2.5" className="bg-gradient-to-r from-brand to-signal" /></div>
+            <div className="mt-2 text-4xl font-semibold tracking-tight">{pct}<span className="text-xl text-ink-400">%</span></div>
+            <div className="mt-3"><Bar value={totals.solved} total={totals.total} height="h-2.5" className="bg-brand" /></div>
             <div className="mt-3 flex gap-4 text-xs text-ink-400">
               <span>{steps.length} steps</span>
               <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-medium text-medium" aria-hidden="true" />{totals.revision} to revise</span>
@@ -290,9 +290,9 @@ export default function Problems() {
           </div>
           <div className="grid grid-cols-3 gap-3">
             {DIFFICULTIES.map((d) => (
-              <div key={d} className="flex flex-col justify-between rounded-2xl border border-ink-800 bg-ink-900 p-4">
+              <div key={d} className="flex flex-col justify-between rounded-xl border border-ink-800 bg-ink-900 p-4">
                 <span className={`text-sm font-semibold ${DIFF_STYLE[d].text}`}>{DIFF_STYLE[d].label}</span>
-                <span className="mt-3 text-2xl font-bold tracking-tight">{totals[d].solved}<span className="text-sm font-medium text-ink-400"> / {totals[d].total}</span></span>
+                <span className="mt-3 text-2xl font-semibold tracking-tight">{totals[d].solved}<span className="text-sm font-medium text-ink-400"> / {totals[d].total}</span></span>
                 <span className="mt-2"><Bar value={totals[d].solved} total={totals[d].total} className={DIFF_STYLE[d].bar} /></span>
               </div>
             ))}
@@ -300,7 +300,7 @@ export default function Problems() {
         </div>
 
         {/* Toolbar */}
-        <div className="z-30 lg:sticky lg:top-[4.75rem] -mx-1 mt-6 flex flex-wrap items-center gap-2 rounded-xl bg-ink-950/90 px-1 py-2 backdrop-blur">
+        <div className="z-30 lg:sticky lg:top-[4.75rem] -mx-1 mt-6 flex flex-wrap items-center gap-2 rounded-xl bg-ink-950/90 px-1 py-2">
           <div className="relative min-w-48 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
             <input
@@ -373,10 +373,10 @@ export default function Problems() {
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 px-4">
           <Link
             to={`/problems/${resume.slug}`}
-            className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-3 rounded-xl bg-gradient-to-r from-brand to-[#2563eb] px-4 py-3 text-white shadow-2xl shadow-brand/20 transition hover:brightness-110"
+            className="pointer-events-auto mx-auto flex max-w-3xl items-center gap-3 rounded-lg bg-ink-100 px-4 py-3 text-white shadow-lg shadow-ink-100/20 transition-colors hover:bg-ink-300"
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-medium text-white/75">Continue where you left off</span>
+              <span className="block text-[11px] font-medium text-white/70">Continue where you left off</span>
               <span className="block truncate font-semibold">{resume.title}</span>
             </span>
             <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />

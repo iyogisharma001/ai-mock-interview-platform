@@ -1,5 +1,5 @@
 // Small shared UI pieces: logo, page titles, skeleton placeholders and toast notifications.
-import { ChevronRight, CircleAlert, CircleCheck, CircleHelp, ExternalLink, History, Info, LayoutList, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, ExternalLink, Info, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 
@@ -7,29 +7,27 @@ export const REPO_URL = 'https://github.com/iyogisharma001/ai-mock-interview-pla
 
 // ---- Site header and footer ----------------------------------------------------------------
 
-const navClass = ({ isActive }) => `flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors ${isActive ? 'bg-ink-800 text-ink-100' : 'text-ink-300 hover:bg-ink-800/70 hover:text-ink-100'}`;
+// The current page is marked with an underline, like a tab, rather than a filled pill.
+const navClass = ({ isActive }) => `flex h-14 items-center border-b-2 px-1 transition-colors ${isActive ? 'border-brand text-ink-100' : 'border-transparent text-ink-400 hover:text-ink-100'}`;
 
-// A floating, rounded navigation bar that sits just below the top edge of the page.
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 rounded-2xl border border-ink-800 bg-ink-900/80 px-3 shadow-lg shadow-black/30 backdrop-blur-md sm:px-4">
+    <header className="sticky top-0 z-40 border-b border-ink-800 bg-ink-950">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-8 px-4 sm:px-6">
         <Logo />
-        <nav className="mx-auto hidden items-center gap-1 text-sm md:flex" aria-label="Main">
-          <NavLink to="/problems" className={navClass}><LayoutList className="h-4 w-4" aria-hidden="true" />Problems</NavLink>
-          <NavLink to="/history" className={navClass}><History className="h-4 w-4" aria-hidden="true" />My interviews</NavLink>
-          <a href="/#how-it-works" className={navClass({ isActive: false })}><CircleHelp className="h-4 w-4" aria-hidden="true" />How it works</a>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className={navClass({ isActive: false })}>
+        <nav className="flex items-center gap-5 text-sm font-medium" aria-label="Main">
+          <NavLink to="/problems" className={navClass}>Problems</NavLink>
+          <NavLink to="/history" className={navClass}><span className="hidden sm:inline">My interviews</span><span className="sm:hidden">History</span></NavLink>
+          <a href="/#how-it-works" className={`hidden md:flex ${navClass({ isActive: false })}`}>How it works</a>
+        </nav>
+        <div className="ml-auto flex items-center gap-4 text-sm">
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden items-center gap-1 text-ink-400 hover:text-ink-100 md:flex">
             GitHub <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
-        </nav>
-        <nav className="ml-auto flex items-center gap-1 text-sm md:hidden" aria-label="Main (mobile)">
-          <NavLink to="/problems" className={navClass}>Problems</NavLink>
-          <NavLink to="/history" className={navClass}>History</NavLink>
-        </nav>
-        <Link to="/problems" className="hidden items-center gap-1 whitespace-nowrap rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white transition hover:brightness-110 sm:flex md:ml-0">
-          Get started <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+          <Link to="/problems" className="hidden whitespace-nowrap rounded-md bg-brand px-3.5 py-1.5 font-medium text-white transition-colors hover:bg-[#1d4ed8] sm:block">
+            Start practising
+          </Link>
+        </div>
       </div>
     </header>
   );
@@ -57,9 +55,9 @@ export function SiteFooter() {
 export function LogoMark({ className = 'h-7 w-7' }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#111113" />
-      <path d="M14 16h36a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-9 7v-7h-7a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z" fill="#12223d" stroke="#60a5fa" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M27 24l-6 6 6 6M37 24l6 6-6 6" fill="none" stroke="#60a5fa" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="64" height="64" rx="12" fill="#2563eb" />
+      <path d="M14 16h36a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-9 7v-7h-7a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z" fill="#2563eb" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M27 24l-6 6 6 6M37 24l6 6-6 6" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -127,7 +125,7 @@ export function Toaster() {
       {items.map((t) => {
         const { icon: Icon, className } = TONES[t.tone] || TONES.info;
         return (
-          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className={`toast-in pointer-events-auto flex items-start gap-2.5 rounded-lg border bg-ink-900 px-3.5 py-3 text-sm shadow-xl shadow-black/40 ${className}`}>
+          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className={`toast-in pointer-events-auto flex items-start gap-2.5 rounded-lg border bg-ink-900 px-3.5 py-3 text-sm shadow-lg shadow-ink-100/10 ${className}`}>
             <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 text-ink-100">{t.message}</span>
             <button type="button" onClick={() => dismissToast(t.id)} className="shrink-0 text-ink-400 hover:text-ink-100" aria-label="Dismiss">

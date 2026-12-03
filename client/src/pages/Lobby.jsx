@@ -146,7 +146,7 @@ export default function Lobby() {
         <SiteHeader />
         <main className="mx-auto max-w-md px-4 py-24 text-center">
           <h1 className="text-xl font-semibold">We couldn't find that problem.</h1>
-          <Link to="/problems" className="mt-5 inline-flex items-center gap-2 rounded-md bg-ink-100 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-white"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to problems</Link>
+          <Link to="/problems" className="mt-5 inline-flex items-center gap-2 rounded-md bg-ink-100 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-ink-300"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Back to problems</Link>
         </main>
       </div>
     );
@@ -184,7 +184,7 @@ export default function Lobby() {
           )}
         </section>
 
-        <form onSubmit={start} className="h-fit space-y-5 rounded-xl border border-ink-800 bg-ink-900 p-5 shadow-xl shadow-black/20 lg:sticky lg:top-20">
+        <form onSubmit={start} className="h-fit space-y-5 rounded-xl border border-ink-800 bg-ink-900 p-5 shadow-xl shadow-ink-100/10 lg:sticky lg:top-20">
           <div>
             <h2 className="text-lg font-semibold">Get ready</h2>
             <p className="mt-1 text-sm text-ink-400">A quick check before your interviewer joins.</p>
@@ -238,7 +238,7 @@ export default function Lobby() {
           <button
             type="submit"
             disabled={starting || !problem || !name.trim()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-40"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-3 text-sm font-semibold text-white transition hover:bg-[#1d4ed8] active:scale-[0.99] disabled:opacity-40"
           >
             {starting ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Starting…</> : <>Start interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
           </button>

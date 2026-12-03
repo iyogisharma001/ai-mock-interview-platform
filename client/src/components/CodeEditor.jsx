@@ -1,30 +1,31 @@
 import Editor from '@monaco-editor/react';
 import { useEffect, useRef } from 'react';
 
-const THEME = 'whiteboard-dark';
+const THEME = 'whiteboard-light';
 
 function defineTheme(monaco) {
   monaco.editor.defineTheme(THEME, {
-    base: 'vs-dark',
+    base: 'vs',
     inherit: true,
     rules: [
-      { token: 'comment', foreground: '5d6880', fontStyle: 'italic' },
-      { token: 'keyword', foreground: '8fb4ff' },
-      { token: 'string', foreground: '7ce0b4' },
-      { token: 'number', foreground: 'ffb38a' },
-      { token: 'type', foreground: 'c4a7ff' },
+      { token: 'comment', foreground: '6b7280', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '1d4ed8' },
+      { token: 'string', foreground: '15803d' },
+      { token: 'number', foreground: 'b45309' },
+      { token: 'type', foreground: '7c3aed' },
     ],
     colors: {
-      'editor.background': '#10131a',
-      'editor.foreground': '#e6e9f0',
-      'editor.lineHighlightBackground': '#1b202c',
-      'editorLineNumber.foreground': '#3a4356',
-      'editorLineNumber.activeForeground': '#a3acbf',
-      'editorCursor.foreground': '#7ce0b4',
-      'editor.selectionBackground': '#2b4a40',
-      'editorIndentGuide.background1': '#1b202c',
-      'editorGutter.background': '#10131a',
-      'scrollbarSlider.background': '#272e3d80',
+      'editor.background': '#ffffff',
+      'editor.foreground': '#18181b',
+      'editor.lineHighlightBackground': '#f6f7f9',
+      'editor.lineHighlightBorder': '#00000000',
+      'editorLineNumber.foreground': '#b4b4bc',
+      'editorLineNumber.activeForeground': '#45454d',
+      'editorCursor.foreground': '#2563eb',
+      'editor.selectionBackground': '#dbe6fd',
+      'editorIndentGuide.background1': '#ececef',
+      'editorGutter.background': '#ffffff',
+      'scrollbarSlider.background': '#a1a1aa55',
     },
   });
 }
@@ -72,7 +73,7 @@ export default function CodeEditor({ language, initialValue, readOnly, highlight
     const end = Math.min(Math.max(highlight.endLine, start), lineCount);
     decorations.current.set([{
       range: new monaco.Range(start, 1, end, 1),
-      options: { isWholeLine: true, className: 'interrupt-line', glyphMarginClassName: 'interrupt-glyph', overviewRuler: { color: '#ff8a5c', position: monaco.editor.OverviewRulerLane.Full } },
+      options: { isWholeLine: true, className: 'interrupt-line', glyphMarginClassName: 'interrupt-glyph', overviewRuler: { color: '#c2410c', position: monaco.editor.OverviewRulerLane.Full } },
     }]);
     editor.revealLinesInCenterIfOutsideViewport(start, end);
   }, [highlight, editorRef]);

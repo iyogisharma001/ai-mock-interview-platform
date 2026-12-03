@@ -72,7 +72,7 @@ export default function InterviewerPanel({ messages, voice, aiMode, disabled, on
         <div className={`orb relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${voice.speaking ? 'orb-speaking' : voice.listening && voice.interim ? 'orb-listening' : ''}`} aria-hidden="true">
           <span className="orb-ring" />
           <span className="orb-ring orb-ring-2" />
-          <span className="relative grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-signal-dim to-ink-800 ring-1 ring-signal/30">
+          <span className="relative grid h-11 w-11 place-items-center rounded-full bg-signal-dim ring-1 ring-signal/30">
             <VoiceBars active={voice.speaking} tone="bg-signal" />
           </span>
         </div>
@@ -136,7 +136,7 @@ export default function InterviewerPanel({ messages, voice, aiMode, disabled, on
             placeholder={speechSupport.recognition ? 'Or type your answer…' : 'Type your answer…'}
             className="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-950 px-3 py-2 text-sm placeholder:text-ink-400 focus:border-signal focus:outline-none disabled:opacity-40"
           />
-          <button type="submit" disabled={disabled || !draft.trim()} aria-label="Send" className="grid shrink-0 place-items-center rounded-md bg-ink-100 px-3 text-ink-950 transition hover:bg-white disabled:opacity-30">
+          <button type="submit" disabled={disabled || !draft.trim()} aria-label="Send" className="grid shrink-0 place-items-center rounded-md bg-ink-100 px-3 text-ink-950 transition hover:bg-ink-300 disabled:opacity-30">
             <SendHorizontal className="h-4 w-4" aria-hidden="true" />
           </button>
         </form>

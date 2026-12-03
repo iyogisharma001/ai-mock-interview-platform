@@ -323,7 +323,7 @@ export default function Report() {
       )}
 
       <div className="flex flex-wrap gap-3 print:hidden">
-        <Link to="/problems" className="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110">Start another interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        <Link to="/problems" className="inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1d4ed8]">Start another interview<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
         <Link to="/history" className="inline-flex items-center gap-2 rounded-md border border-ink-700 px-4 py-2.5 text-sm text-ink-100 hover:border-ink-600">See all my interviews</Link>
       </div>
       <p className="mt-8 hidden text-xs text-ink-400 print:block">Whiteboard · AI mock interview report · {window.location.href}</p>
