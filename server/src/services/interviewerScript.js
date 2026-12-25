@@ -179,10 +179,21 @@ export function heuristicReview(problem, analysis) {
   };
 }
 
+/** Models told to speak naturally sometimes fill in a field that way too: "O of n squared" -> O(n^2). */
+export const writtenComplexity = (label) => String(label ?? '').trim().replace(/^O of (.+?)\.?$/i, (_, inner) => `O(${inner
+  .replace(/\s+squared\b/gi, '^2')
+  .replace(/\s+cubed\b/gi, '^3')
+  .replace(/\b(?:two|2) to the (?:power (?:of )?)?(\w+)/gi, '2^$1')
+  .replace(/\s+factorial\b/gi, '!')
+  .replace(/\s+(?:times|by)\s+/gi, ' * ')
+  .replace(/\s+plus\s+/gi, ' + ')
+  .replace(/\bone\b/gi, '1')})`);
+
 /** Turn a verdict into the interruption shown to the candidate, or null to stay quiet. */
 export function toInterruption(problem, code, verdict, targetRank, trigger, id) {
   if (!verdict?.should_interrupt || !verdict.message) return null;
-  if (complexityRank(verdict.time_complexity) <= targetRank) return null;
+  const timeComplexity = writtenComplexity(verdict.time_complexity);
+  if (complexityRank(timeComplexity) <= targetRank) return null;
   const lineCount = String(code).split('\n').length;
   const startLine = Math.max(1, Math.min(verdict.start_line, lineCount));
   return {
@@ -191,8 +202,8 @@ export function toInterruption(problem, code, verdict, targetRank, trigger, id) 
     message: verdict.message.trim(),
     startLine,
     endLine: Math.max(startLine, Math.min(verdict.end_line, lineCount)),
-    timeComplexity: verdict.time_complexity,
-    spaceComplexity: verdict.space_complexity,
+    timeComplexity,
+    spaceComplexity: writtenComplexity(verdict.space_complexity),
     expectedTime: problem.expectedTime,
   };
 }
@@ -246,7 +257,7 @@ export const REVIEW_SCHEMA = {
     should_interrupt: { type: 'boolean', description: 'True only if the code as written is asymptotically worse than the target complexity and a good interviewer would stop the candidate now.' },
     start_line: { type: 'integer', description: 'First line of the offending region, from the numbered editor snapshot.' },
     end_line: { type: 'integer', description: 'Last line of the offending region.' },
-    time_complexity: { type: 'string', description: 'Time complexity of the current code, e.g. O(n^2).' },
+    time_complexity: { type: 'string', description: 'Time complexity of the current code in written notation, e.g. O(n^2), never "O of n squared".' },
     space_complexity: { type: 'string', description: 'Space complexity of the current code, e.g. O(1).' },
     message: { type: 'string', description: 'What the interviewer says out loud, one or two sentences, plain spoken English, citing the line numbers. Empty when should_interrupt is false.' },
   },

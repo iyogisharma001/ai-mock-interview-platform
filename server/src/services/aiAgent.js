@@ -136,7 +136,7 @@ const ReviewSchema = z.object({
   should_interrupt: z.boolean().describe('True only if the code as written is asymptotically worse than the target complexity and a good interviewer would stop the candidate now.'),
   start_line: z.number().int().describe('First line of the offending region, from the numbered editor snapshot.'),
   end_line: z.number().int().describe('Last line of the offending region.'),
-  time_complexity: z.string().describe('Time complexity of the current code, e.g. O(n^2).'),
+  time_complexity: z.string().describe('Time complexity of the current code in written notation, e.g. O(n^2), never "O of n squared".'),
   space_complexity: z.string().describe('Space complexity of the current code, e.g. O(1).'),
   message: z.string().describe('What the interviewer says out loud, one or two sentences, plain spoken English, citing the line numbers. Empty when should_interrupt is false.'),
 });
