@@ -4,11 +4,10 @@
 // uses the site's /api/ai function when it is configured, or the rule-based script otherwise.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  editorSnapshot, finaliseReport, greeting, heuristicReport, heuristicReview, INTERRUPT_COOLDOWN_SEC, interruptionCandidate,
-  interruptionHistoryEvent, metricsOf, REPORT_SCHEMA, REPORT_SYSTEM, reportPrompt, REVIEW_REQUEST_EVENT, REVIEW_SCHEMA,
-  REVIEW_SYSTEM, reviewPrompt, ruleBasedReply, runFeedback, systemFor, toInterruption,
+  finaliseReport, greeting, heuristicReport, heuristicReview, INTERRUPT_COOLDOWN_SEC, interruptionCandidate, metricsOf,
+  ruleBasedReply, runFeedback, runTurn, toInterruption,
 } from '../../../server/src/services/interviewerScript.js';
-import { aiAvailable, chatStream, structured } from '../standalone/ai.js';
+import { aiAvailable, chatStream, reviewCode, writeReport } from '../standalone/ai.js';
 import { getProblem, toPublicProblem } from '../standalone/catalogue.js';
 import { runInBrowser } from '../standalone/runner.js';
 import { loadInterview, saveInterview, saveReport } from '../standalone/store.js';
@@ -23,11 +22,25 @@ export async function writeLocalReport(record, problem) {
   const interview = { ...record, finalCode: record.code };
   const metrics = metricsOf(interview, problem);
   let report = null;
+  let notice = '';
   if (await aiAvailable()) {
-    const written = await structured({ system: REPORT_SYSTEM, prompt: reportPrompt(interview, problem, metrics), schema: REPORT_SCHEMA, thinkingBudget: -1, timeoutMs: 58_000 });
-    if (written?.scores && written.verdict) report = { ...written, generatedBy: 'llm' };
+    try {
+      const { language, startedAt, endedAt, finalCode, interruptions, hintsUsed } = interview;
+      const written = await writeReport({
+        slug: problem.slug,
+        interview: {
+          language, startedAt, endedAt, finalCode, interruptions, hintsUsed,
+          transcript: interview.transcript.map(({ role, kind, text }) => ({ role, kind, text })),
+          runs: interview.runs.map(({ status, passed, durationMs }) => ({ status, passed, durationMs })),
+        },
+      });
+      if (written?.scores && written.verdict) report = { ...written, generatedBy: 'llm' };
+    } catch (err) {
+      if (err.limited) notice = err.message; // shown on the report page
+    }
   }
-  return finaliseReport(report ?? heuristicReport(interview, problem, metrics), metrics);
+  report ??= { ...heuristicReport(interview, problem, metrics), ...(notice && { notice }) };
+  return finaliseReport(report, metrics);
 }
 
 export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
@@ -41,6 +54,7 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
   const [interruption, setInterruption] = useState(null);
   const [reportReady, setReportReady] = useState(false);
   const [hints, setHints] = useState([]);
+  const [notice, setNotice] = useState(null); // { text }: something worth knowing that is not an error
 
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
@@ -53,17 +67,25 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
   const cooldowns = useRef(new Map());
   const hintCursor = useRef(0);
   const useAi = useRef(false);
+  const aiPausedUntil = useRef(0); // a usage limit was hit: the rule-based interviewer answers until then
 
   const persist = useCallback(() => rec.current && saveInterview(rec.current), []);
-  const pushHistory = (role, content) => {
-    rec.current.history.push({ role, content });
+  const aiReady = () => useAi.current && Date.now() >= aiPausedUntil.current;
+  const pauseAi = (err) => {
+    if (!err.limited || !aiReady()) return;
+    aiPausedUntil.current = Date.now() + err.retryAfter * 1000;
+    setNotice({ text: err.message });
+  };
+  // History holds what happened as plain data. /api/ai turns it into the words the model reads.
+  const pushHistory = (entry) => {
+    rec.current.history.push(entry);
     rec.current.history = rec.current.history.slice(-HISTORY_MAX);
   };
   const addTranscript = (entry) => rec.current.transcript.push({ ...entry, at: new Date().toISOString() });
   const ctx = () => ({ candidateName: rec.current.candidateName, language: rec.current.language, problem: problem.current });
 
   // ---- speech ------------------------------------------------------------------------------
-  const speak = useCallback(async ({ kind, event, fallback }) => {
+  const speak = useCallback(async ({ kind, turn, fallback }) => {
     speaking.current?.abort();
     const controller = new AbortController();
     speaking.current = controller;
@@ -80,14 +102,19 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     const history = [...rec.current.history];
     let aborted = false;
     try {
-      if (!useAi.current) throw new Error('rule-based');
+      if (!aiReady()) throw new Error('rule-based');
       await chatStream({
-        system: systemFor(ctx()),
-        messages: [...history, { role: 'user', content: event + editorSnapshot(editor && { ...editor, language: rec.current.language }) }],
+        slug: problem.current.slug,
+        language: rec.current.language,
+        candidateName: rec.current.candidateName,
+        history,
+        turn,
+        editor,
         onDelta,
         signal: controller.signal,
       });
-    } catch {
+    } catch (err) {
+      pauseAi(err);
       if (controller.signal.aborted) aborted = true;
       else if (!text) {
         // No AI, or it failed before speaking: the rule-based interviewer answers instead.
@@ -104,9 +131,9 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     if (aborted) voiceRef.current.hush();
     else voiceRef.current.flushSay();
     setMessages((list) => list.flatMap((m) => (m.id !== id ? [m] : text ? [{ ...m, text, streaming: false, aborted }] : [])));
-    pushHistory('user', event);
+    pushHistory({ role: 'user', turn });
     if (text) {
-      pushHistory('assistant', aborted ? `${text} [cut off]` : text);
+      pushHistory({ role: 'assistant', content: aborted ? `${text} [cut off]` : text });
       addTranscript({ role: 'interviewer', kind, text, meta: aborted ? { aborted: true } : undefined });
     }
     persist();
@@ -152,7 +179,7 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
       setMessages(record.transcript.filter((t) => t.role !== 'system').map((t, i) => ({ id: `h${i}`, role: t.role, kind: t.kind, text: t.text, meta: t.meta })));
       setReportReady(record.reportStatus === 'ready');
       setStatus(record.status === 'completed' ? 'ended' : 'live');
-      if (record.status === 'active' && record.transcript.length === 0) speak(greeting(ctx()));
+      if (record.status === 'active' && record.transcript.length === 0) speak({ ...greeting(ctx()), turn: { type: 'greeting' } });
     })();
     return () => {
       cancelled = true;
@@ -173,8 +200,11 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     cooldowns.current.set(candidate.region, Date.now());
 
     let verdict = null;
-    if (useAi.current) {
-      verdict = await structured({ system: REVIEW_SYSTEM, prompt: reviewPrompt(problem.current, { code, language: rec.current.language }, candidate.analysis), schema: REVIEW_SCHEMA, thinkingBudget: 1024, timeoutMs: 20_000 });
+    if (aiReady()) {
+      verdict = await reviewCode({ slug: problem.current.slug, language: rec.current.language, code }).catch((err) => {
+        pauseAi(err);
+        return null;
+      });
     }
     verdict ??= heuristicReview(problem.current, candidate.analysis);
     const payload = toInterruption(problem.current, code, verdict, candidate.targetRank, trigger, uid());
@@ -184,8 +214,8 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     voiceRef.current.interruptSay(payload.message);
     setInterruption(payload);
     setMessages((list) => [...list.map((m) => (m.streaming ? { ...m, streaming: false, aborted: true } : m)), { id: payload.id, role: 'interviewer', kind: 'interruption', text: payload.message, meta: payload }]);
-    pushHistory('user', interruptionHistoryEvent(payload));
-    pushHistory('assistant', payload.message);
+    pushHistory({ role: 'user', turn: { type: 'interruption', startLine: payload.startLine, endLine: payload.endLine, timeComplexity: payload.timeComplexity } });
+    pushHistory({ role: 'assistant', content: payload.message });
     addTranscript({ role: 'interviewer', kind: 'interruption', text: payload.message, meta: { startLine: payload.startLine, endLine: payload.endLine, timeComplexity: payload.timeComplexity, trigger } });
     rec.current.interruptions += 1;
     persist();
@@ -223,7 +253,7 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     rec.current.runs.push({ status: result.status, passed: result.passed, total: result.total, durationMs: result.durationMs, timedOut: result.timedOut, at: new Date().toISOString() });
     persist();
     setRun({ state: 'done', result });
-    speak(runFeedback(result));
+    speak({ ...runFeedback(result), turn: runTurn(result) });
     return { ok: true };
   }, [persist, review, speak]);
 
@@ -235,7 +265,7 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     const code = rec.current.code;
     speak({
       kind: 'reply',
-      event: text,
+      turn: { type: 'message', text },
       fallback: () => {
         const reply = ruleBasedReply(ctx(), text, code, hintCursor.current);
         if (reply.usedHint) hintCursor.current += 1;
@@ -250,7 +280,7 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     const interrupted = await review('manual');
     if (!interrupted) {
       const code = rec.current.code;
-      await speak({ kind: 'reply', event: REVIEW_REQUEST_EVENT, fallback: () => ruleBasedReply(ctx(), 'complexity', code).text });
+      await speak({ kind: 'reply', turn: { type: 'review' }, fallback: () => ruleBasedReply(ctx(), 'complexity', code).text });
     }
     return { ok: true };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -266,7 +296,7 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     const index = rec.current.hintsUsed;
     rec.current.hintsUsed += 1;
     addTranscript({ role: 'system', kind: 'event', text: `Candidate revealed hint ${index + 1} of ${all.length}: ${all[index]}` });
-    pushHistory('user', `[event] The candidate revealed written hint ${index + 1} of ${all.length}: "${all[index]}". Do not repeat it. If they are still stuck, build on it.`);
+    pushHistory({ role: 'user', turn: { type: 'hint', index } });
     persist();
     setHints(all.slice(0, index + 1));
     return Promise.resolve({ ok: true, index, total: all.length, text: all[index] });
@@ -311,6 +341,7 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
     interruption,
     reportReady,
     hints,
+    notice,
     sendCode,
     runCode,
     say,

@@ -106,6 +106,9 @@ export default function Interview() {
   useEffect(() => {
     if (iv.error && iv.status !== 'error') toast(iv.error, { tone: /reconnect/i.test(iv.error) ? 'info' : 'error' });
   }, [iv.error, iv.status]);
+  useEffect(() => {
+    if (iv.notice) toast(iv.notice.text, { tone: 'info', duration: 9000 });
+  }, [iv.notice]);
 
   useEffect(() => {
     if (iv.session?.problem) markAttempted(iv.session.problem);

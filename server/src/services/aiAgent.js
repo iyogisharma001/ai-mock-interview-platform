@@ -10,7 +10,7 @@ import { log } from '../utils/logger.js';
 import { appendTranscript } from './interviewService.js';
 import * as state from './interviewState.js';
 import {
-  editorSnapshot, finaliseReport, greeting, heuristicReport, heuristicReview, INTERRUPT_COOLDOWN_SEC, interruptionCandidate,
+  candidateSaid, editorSnapshot, finaliseReport, greeting, heuristicReport, heuristicReview, INTERRUPT_COOLDOWN_SEC, interruptionCandidate,
   interruptionHistoryEvent, metricsOf, REPORT_SYSTEM, reportPrompt, REVIEW_REQUEST_EVENT, REVIEW_SYSTEM, reviewPrompt,
   ruleBasedReply, runFeedback, systemFor, toInterruption,
 } from './interviewerScript.js';
@@ -102,22 +102,26 @@ export function greet(ctx, emit) {
   return speak(ctx, emit, greeting(ctx));
 }
 
-export async function respond(ctx, emit, text) {
+export function respond(ctx, emit, text) {
+  return reply(ctx, emit, text, candidateSaid(text));
+}
+
+async function reply(ctx, emit, text, event) {
   const editor = await state.getEditor(ctx.interviewId);
   return speak(ctx, emit, {
     kind: 'reply',
-    event: text,
+    event,
     fallback: () => {
       const n = hintCursor.get(ctx.interviewId) || 0;
-      const reply = ruleBasedReply(ctx, text, editor?.code, n);
-      if (reply.usedHint) hintCursor.set(ctx.interviewId, n + 1);
-      return reply.text;
+      const answer = ruleBasedReply(ctx, text, editor?.code, n);
+      if (answer.usedHint) hintCursor.set(ctx.interviewId, n + 1);
+      return answer.text;
     },
   });
 }
 
 export function requestReview(ctx, emit) {
-  return respond(ctx, emit, REVIEW_REQUEST_EVENT);
+  return reply(ctx, emit, REVIEW_REQUEST_EVENT, REVIEW_REQUEST_EVENT);
 }
 
 export function commentOnRun(ctx, emit, result) {
@@ -132,7 +136,7 @@ const ReviewSchema = z.object({
   should_interrupt: z.boolean().describe('True only if the code as written is asymptotically worse than the target complexity and a good interviewer would stop the candidate now.'),
   start_line: z.number().int().describe('First line of the offending region, from the numbered editor snapshot.'),
   end_line: z.number().int().describe('Last line of the offending region.'),
-  time_complexity: z.string().describe('Time complexity of the current code, e.g. O(n^2).'),
+  time_complexity: z.string().describe('Time complexity of the current code in written notation, e.g. O(n^2), never "O of n squared".'),
   space_complexity: z.string().describe('Space complexity of the current code, e.g. O(1).'),
   message: z.string().describe('What the interviewer says out loud, one or two sentences, plain spoken English, citing the line numbers. Empty when should_interrupt is false.'),
 });
@@ -156,8 +160,8 @@ export async function reviewCode(ctx, emit, trigger = 'auto') {
     try {
       verdict = await generateJson({
         schema: ReviewSchema,
-        thinkingBudget: 1024, // enough to tell an amortised linear loop from a truly quadratic one
-        maxOutputTokens: 2048,
+        task: 'review',
+        maxOutputTokens: 4096, // hidden reasoning counts towards this
         system: REVIEW_SYSTEM,
         prompt: reviewPrompt(ctx.problem, editor, candidate.analysis),
       });
@@ -214,7 +218,7 @@ export async function generateReport({ interview, problem, attempt = 1, maxAttem
     try {
       const written = await generateJson({
         schema: ReportSchema,
-        thinkingBudget: -1, // the report is the one place depth matters more than speed
+        task: 'report',
         maxOutputTokens: 16384,
         timeoutMs: 90_000,
         system: REPORT_SYSTEM,

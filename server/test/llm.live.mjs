@@ -40,7 +40,7 @@ started = Date.now();
 const verdict = await generateJson({
   system: 'You review code during an interview and decide whether to interrupt for a complexity problem.',
   prompt: `Target: O(n) time.\n\n<editor language="python">\n${numbered}\n</editor>`,
-  thinkingBudget: 1024,
+  task: 'review',
   schema: z.object({
     should_interrupt: z.boolean(),
     start_line: z.number().int(),
