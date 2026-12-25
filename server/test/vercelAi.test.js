@@ -275,7 +275,7 @@ test('each task uses its own models and thinking level', async () => {
   await call(handler, 'POST', { action: 'review', slug: 'two-sum', language: 'python', code: slowCode });
   assert.deepEqual([called[1], levels()[1]], [LITE[0], { thinkingLevel: 'medium' }]);
   await call(handler, 'POST', report());
-  assert.deepEqual([called[2], levels()[2]], ['gemini-3.8-flash', { thinkingLevel: 'medium' }]);
+  assert.deepEqual([called[2], levels()[2]], [LITE[0], { thinkingLevel: 'medium' }]);
 });
 
 test('an overloaded model hands over to the next', async () => {
@@ -312,4 +312,26 @@ test('when no model has quota, the built-in interviewer takes over with a clear 
   res = await call(handler, 'POST', chat());
   assert.equal(res.statusCode, 429);
   assert.match(res.data().error, /limit for today/);
+});
+
+test('a slow first model leaves the second enough time to write the report', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const given = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => {
+    given.push(ms);
+    return new AbortController().signal;
+  });
+  google[LITE[0]] = () => {
+    t.mock.timers.tick(given.at(-1)); // uses up all of its time
+    throw new DOMException('too slow', 'TimeoutError');
+  };
+  answer = '{"verdict":"hire"}';
+  const res = await call(handler, 'POST', report());
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.data().model, LITE[1]);
+  assert.deepEqual(called, LITE);
+  const [first, second] = given.filter((ms) => ms > 5000); // the rest are calls to the store
+  assert.equal(first, 20_000);
+  assert.ok(second >= 25_000, `the second model got ${second} ms`);
+  assert.ok(first + second < 58_000, 'the browser waits 58 seconds');
 });

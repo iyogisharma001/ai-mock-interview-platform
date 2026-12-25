@@ -220,7 +220,7 @@ export async function generateReport({ interview, problem, attempt = 1, maxAttem
         schema: ReportSchema,
         task: 'report',
         maxOutputTokens: 16384,
-        timeoutMs: 90_000,
+        timeoutMs: 30_000, // for each model
         system: REPORT_SYSTEM,
         prompt: reportPrompt(interview, problem, metrics),
       });

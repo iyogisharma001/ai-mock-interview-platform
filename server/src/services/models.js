@@ -13,11 +13,12 @@ export const MODEL_LIMITS = {
 const LITE = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 // Models are tried in order. thinkingLevel, not the older thinkingBudget: 3.5 Flash Lite refuses a
-// budget of 0. "minimal" is the closest to no hidden reasoning; 3.8 Flash starts at "low".
+// budget of 0. "minimal" is the closest to no hidden reasoning.
+// 3.8 Flash is left out on purpose: on the free tier it ran out of time on every report we tried.
 export const TASKS = {
   chat: { models: LITE, thinkingLevel: 'minimal' }, // spoken replies: speed matters most
   review: { models: LITE, thinkingLevel: 'medium' }, // must tell an amortised linear loop from a quadratic one
-  report: { models: ['gemini-3.8-flash', ...LITE], thinkingLevel: 'medium' }, // the one place depth matters more than speed
+  report: { models: LITE, thinkingLevel: 'medium' },
 };
 
 /** A comma-separated setting (AI_CHAT_MODELS, AI_REPORT_MODELS) replaces the default list. */
