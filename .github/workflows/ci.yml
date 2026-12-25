@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the run in progress. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  client:
+    name: Client build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm --prefix client ci
+      - run: npm --prefix client run build
+
+  # GitHub's Ubuntu runners come with Docker, which the sandbox needs. Images are pulled in their own
+  # step so a slow download cannot use up a test's time limit.
+  server:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Server tests
+            script: test
+            images: python:3.10-slim node:18-alpine gcc:13
+          - name: Test suites
+            script: test:suites
+            images: node:18-alpine
+          - name: C++ harnesses (1/3)
+            script: test:cpp
+            images: gcc:13
+            shard: 1/3
+          - name: C++ harnesses (2/3)
+            script: test:cpp
+            images: gcc:13
+            shard: 2/3
+          - name: C++ harnesses (3/3)
+            script: test:cpp
+            images: gcc:13
+            shard: 3/3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm --prefix server ci
+      - name: Pull sandbox images
+        run: for image in ${{ matrix.images }}; do docker pull --quiet "$image"; done
+      - run: npm --prefix server run ${{ matrix.script }}
+        env:
+          REQUIRE_SANDBOX: 'true'
+          SHARD: ${{ matrix.shard }}

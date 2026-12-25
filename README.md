@@ -102,6 +102,8 @@ API_URL=http://localhost:4000 npm --prefix server run test:e2e   # full intervie
 E2E_LANGUAGE=cpp API_URL=http://localhost:4000 npm --prefix server run test:e2e
 ```
 
+GitHub Actions (`.github/workflows/ci.yml`) runs the client build and the first three commands on every pull request and on `main`. The sandbox tests skip themselves when Docker is missing; CI sets `REQUIRE_SANDBOX=true` so that counts as a failure there. `SHARD=1/3` makes `test:cpp` check one third of the problems, so the thirds can run in parallel.
+
 ## Configuration
 
 See `server/.env.example`. Notable settings: `RUN_WORKERS_INLINE=false` to run workers as separate, horizontally scaled processes; `SANDBOX_*` for images and limits; `DOCKER_SOCKET` to point at a non-default Docker endpoint; `CLIENT_ORIGIN` (comma-separated) for CORS.

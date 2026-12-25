@@ -1,4 +1,5 @@
-// Integration tests against a real Docker daemon. Skipped automatically when Docker is unreachable.
+// Integration tests against a real Docker daemon. Skipped automatically when Docker is unreachable,
+// unless REQUIRE_SANDBOX=true (as in CI), which turns a missing Docker or image into a failure.
 // Use SANDBOX_IMAGE_PYTHON / SANDBOX_IMAGE_JAVASCRIPT to point at images you already have locally.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -23,6 +24,11 @@ if (available.docker) {
     }
   }
 }
+
+test('Docker and every sandbox image are available', (t) => {
+  if (process.env.REQUIRE_SANDBOX !== 'true') return t.skip('only enforced with REQUIRE_SANDBOX=true');
+  assert.deepEqual(available, { docker: true, python: true, javascript: true, cpp: true });
+});
 
 const tests = [
   { input: [[2, 7, 11, 15], 9], expected: [0, 1] },
