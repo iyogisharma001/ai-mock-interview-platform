@@ -9,6 +9,7 @@ import { ApiError, GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { log } from '../utils/logger.js';
+import { modelsFor, quotaError, TASKS } from './models.js';
 
 const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
 
@@ -18,26 +19,31 @@ if (env.AI_MODE === 'live' && !apiKey) log.error('AI_MODE=live but GEMINI_API_KE
 
 const ai = llmEnabled ? new GoogleGenAI({ apiKey }) : null;
 
-const models = [...new Set([env.AI_MODEL, ...env.AI_MODEL_FALLBACKS.split(',').map((m) => m.trim()).filter(Boolean)])];
-export const llmLabel = `Gemini (${models.join(' → ')})`;
+export const llmLabel = `Gemini (${modelsFor('chat', env).join(' → ')}; reports ${modelsFor('report', env).join(' → ')})`;
 
 const FIRST_WORD_TIMEOUT_MS = 7000; // a spoken reply that has not started by now is too late
 const REST_MS = 3 * 60_000;
 const unavailable = new Set(); // models this key cannot use at all
 const restingUntil = new Map(); // models that just failed -> when to try them again
+const spentUntil = new Map(); // models whose daily quota is used up -> when it resets
 
 /** Thrown when the model returns nothing usable (safety block, empty answer, invalid JSON). */
 export class EmptyResponseError extends Error {}
 class ModelTimeoutError extends Error {}
 
-function candidates() {
-  const usable = models.filter((m) => !unavailable.has(m));
+function candidates(task) {
+  const usable = modelsFor(task, env).filter((m) => !unavailable.has(m) && (spentUntil.get(m) || 0) <= Date.now());
   const rested = usable.filter((m) => (restingUntil.get(m) || 0) <= Date.now());
   return rested.length ? rested : usable; // if everything is resting, try them all anyway
 }
 
 /** Decide what a failure means for the model that produced it. Returns true to try the next one. */
 function recordFailure(where, model, err) {
+  if (err instanceof ApiError && err.status === 429 && quotaError(err.message).daily) {
+    spentUntil.set(model, Date.now() + quotaError(err.message).seconds * 1000);
+    log.warn(`[ai:${where}] ${model} has used up its daily quota: not calling it again until it resets`);
+    return true;
+  }
   if (err instanceof ModelTimeoutError || (err instanceof ApiError && (err.status === 429 || err.status >= 500))) {
     restingUntil.set(model, Date.now() + REST_MS);
     log.warn(`[ai:${where}] ${model} ${err instanceof ModelTimeoutError ? 'did not answer in time' : `returned ${err.status}`}: resting it for ${REST_MS / 60_000} min`);
@@ -74,7 +80,7 @@ export async function streamText({ system, messages, onDelta, signal }) {
   let received = false;
   let lastError;
 
-  for (const model of candidates()) {
+  for (const model of candidates('chat')) {
     if (signal?.aborted) return;
     const attempt = new AbortController();
     const onAbort = () => attempt.abort();
@@ -95,7 +101,7 @@ export async function streamText({ system, messages, onDelta, signal }) {
           maxOutputTokens: 1024,
           temperature: 0.7,
           // Spoken replies are short and latency matters more than depth: no hidden reasoning pass.
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: TASKS.chat.thinkingLevel },
         },
       });
       for await (const chunk of stream) {
@@ -142,14 +148,14 @@ function geminiSchema(schema) {
 
 /**
  * Ask for a JSON object matching a Zod schema. The response is validated before it is returned.
- * @param {{system:string, prompt:string, schema:import('zod').ZodType, thinkingBudget?:number, maxOutputTokens?:number, timeoutMs?:number}} args
- *   thinkingBudget: 0 disables reasoning, -1 lets the model decide, a positive number caps it.
+ * @param {{system:string, prompt:string, schema:import('zod').ZodType, task:'review'|'report', maxOutputTokens?:number, timeoutMs?:number}} args
+ *   `task` picks the models and how much they think (see models.js).
  */
-export async function generateJson({ system, prompt, schema, thinkingBudget = 0, maxOutputTokens = 2048, timeoutMs = 20_000 }) {
+export async function generateJson({ system, prompt, schema, task, maxOutputTokens = 2048, timeoutMs = 20_000 }) {
   const responseJsonSchema = geminiSchema(schema);
   let lastError;
 
-  for (const model of candidates()) {
+  for (const model of candidates(task)) {
     try {
       const response = await ai.models.generateContent({
         model,
@@ -159,7 +165,7 @@ export async function generateJson({ system, prompt, schema, thinkingBudget = 0,
           abortSignal: AbortSignal.timeout(timeoutMs),
           maxOutputTokens,
           temperature: 0.2,
-          thinkingConfig: { thinkingBudget },
+          thinkingConfig: { thinkingLevel: TASKS[task].thinkingLevel },
           responseMimeType: 'application/json',
           responseJsonSchema,
         },

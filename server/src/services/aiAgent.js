@@ -160,8 +160,8 @@ export async function reviewCode(ctx, emit, trigger = 'auto') {
     try {
       verdict = await generateJson({
         schema: ReviewSchema,
-        thinkingBudget: 1024, // enough to tell an amortised linear loop from a truly quadratic one
-        maxOutputTokens: 2048,
+        task: 'review',
+        maxOutputTokens: 4096, // hidden reasoning counts towards this
         system: REVIEW_SYSTEM,
         prompt: reviewPrompt(ctx.problem, editor, candidate.analysis),
       });
@@ -218,7 +218,7 @@ export async function generateReport({ interview, problem, attempt = 1, maxAttem
     try {
       const written = await generateJson({
         schema: ReportSchema,
-        thinkingBudget: -1, // the report is the one place depth matters more than speed
+        task: 'report',
         maxOutputTokens: 16384,
         timeoutMs: 90_000,
         system: REPORT_SYSTEM,

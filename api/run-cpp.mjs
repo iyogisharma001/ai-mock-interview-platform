@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { cppSingleFile } from '../server/src/services/sandbox/cppProgram.js';
-import { readBody, sameSite, takeQuota } from './_guard.mjs';
+import { readBody, sameSite, takeQuota, visitorOf } from './_guard.mjs';
 
 export const config = { maxDuration: 30 };
 
@@ -32,8 +32,10 @@ const RUN_LIMIT = 'namespace sbx_limit { extern "C" unsigned alarm(unsigned) noe
 const ALARM_EXIT_CODE = 142; // 128 + SIGALRM
 
 const RULES = [
-  { name: 'cpp:minute', limit: 10, windowSec: 60 },
-  { name: 'cpp:day', limit: 200, windowSec: 86_400 },
+  { name: 'cpp:minute', per: 'browser', limit: 10, windowSec: 60 },
+  { name: 'cpp:day', per: 'browser', limit: 200, windowSec: 86_400 },
+  { name: 'cpp:ip:minute', per: 'address', limit: 40, windowSec: 60 },
+  { name: 'cpp:ip:day', per: 'address', limit: 1000, windowSec: 86_400 },
 ];
 
 let harness = null;
@@ -173,10 +175,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const quota = await takeQuota(req, RULES);
+    const quota = await takeQuota(req, visitorOf(req, res), RULES);
     if (!quota.ok) {
       res.setHeader('Retry-After', String(quota.retryAfter));
-      const wait = quota.rule.windowSec > 60 ? 'You have reached today\'s limit for running C++ here.' : `You are running C++ very often. Wait ${quota.retryAfter} seconds and run it again.`;
+      const wait = quota.rule.windowSec > 60 ? 'Today\'s limit for running C++ here has been reached.' : `C++ is being run very often from here. Wait ${quota.retryAfter} seconds and run it again.`;
       return res.status(429).json({ error: wait, limited: true, retryAfter: quota.retryAfter });
     }
   } catch (err) {

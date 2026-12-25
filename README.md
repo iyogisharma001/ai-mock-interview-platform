@@ -19,7 +19,7 @@ Open http://localhost:5173 in Chrome or Edge (voice input uses the Web Speech AP
 
 ### Enabling the LLM interviewer
 
-Without a key the platform runs a rule-based interviewer so everything works offline: heuristic interruptions, canned probing questions and a heuristic report. Set `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) in `server/.env`, or in `deploy.env` for the Docker setups, to switch to Google Gemini (`AI_MODEL`, default `gemini-3.8-flash`, falling back to the models in `AI_MODEL_FALLBACKS` when it is overloaded) for conversation, interruption judgement and the written report. `GET /api/health` reports which mode is active. All provider code lives in `server/src/services/llm.js`.
+Without a key the platform runs a rule-based interviewer so everything works offline: heuristic interruptions, canned probing questions and a heuristic report. Set `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) in `server/.env`, or in `deploy.env` for the Docker setups, to switch to Google Gemini for conversation, interruption judgement and the written report. Conversation and code review use `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`; reports try `gemini-3.8-flash` first. `AI_CHAT_MODELS` and `AI_REPORT_MODELS` replace those lists. A model that is overloaded or out of quota hands over to the next one. The choices and Google's free-tier limits are in `server/src/services/models.js`. `GET /api/health` reports which mode is active. All provider code lives in `server/src/services/llm.js`.
 
 ## Problem catalogue
 
@@ -178,16 +178,20 @@ When no backend answers, the site runs interviews in the browser and uses two se
 
 | Function | What it does | Limits |
 |---|---|---|
-| `api/ai.mjs` | The Gemini interviewer. Accepts three fixed actions (`chat`, `review`, `report`) with validated data. Prompts and schemas are built on the server, and the problem is looked up by its slug. | Per visitor: 20 requests a minute, 400 a day, 20 reports a day. Everyone together: `AI_DAILY_CAP` a day (default 1000). |
-| `api/run-cpp.mjs` | Compiles and runs C++ on Compiler Explorer, with Wandbox as the backup. Both share a 25 second budget, and programs stop themselves after 5 seconds. | Per visitor: 10 runs a minute, 200 a day. |
+| `api/ai.mjs` | The Gemini interviewer. Accepts three fixed actions (`chat`, `review`, `report`) with validated data. Prompts and schemas are built on the server, and the problem is looked up by its slug. | Per browser: 12 requests a minute, 150 a day, 10 reports a day. Per address: 30 a minute, 500 a day. Everyone together: `AI_DAILY_CAP` a day (default 800 in Production, 100 in Preview). |
+| `api/run-cpp.mjs` | Compiles and runs C++ on Compiler Explorer, with Wandbox as the backup. Both share a 25 second budget, and programs stop themselves after 5 seconds. | Per browser: 10 runs a minute, 200 a day. Per address: 40 a minute, 1000 a day. |
 
 Set these in Vercel under Settings, Environment Variables, for Production and Preview, then redeploy:
 
 - `GEMINI_API_KEY`
 - `KV_REST_API_URL` and `KV_REST_API_TOKEN`: an Upstash Redis database that holds the counters. The Upstash integration in the Vercel Marketplace adds both. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` work too.
-- Optional: `AI_DAILY_CAP`, `AI_MODEL`, `AI_MODEL_FALLBACKS`
+- Optional: `AI_DAILY_CAP`, `AI_CHAT_MODELS`, `AI_REPORT_MODELS`
 
-Without the key or the database the AI stays off and the rule-based interviewer runs the interview. The same happens when a limit is reached: the interview continues and the visitor is told why. C++ keeps working without the database, but without limits. Visitor addresses are stored only as keyed hashes, for at most a day.
+Browsers are told apart by a random ID in a signed, HttpOnly cookie, so students on one college network do not use up each other's allowance. Requests without a valid cookie still count towards the address and the total.
+
+Calls to each Gemini model are also counted against Google's own per-minute and per-day limits, and a model that has run out is not called again until it resets (midnight Pacific time for the daily quota). Google counts per project, so Production and Preview share these counters.
+
+Without the key or the database the AI stays off and the rule-based interviewer runs the interview. The same happens when a limit is reached: the interview continues and the visitor is told why. C++ keeps working without the database, but without limits. Addresses and browser IDs are stored only as keyed hashes, for at most a day.
 
 Both functions refuse requests whose `Origin` is missing or belongs to another site. That stops other websites, not scripts, which can send any `Origin`; the limits are the real protection.
 
