@@ -7,6 +7,7 @@ import { toPublicProblem } from '../models/Problem.js';
 import { createQueueEvents, executionQueue, QUEUES } from '../queues/index.js';
 import * as agent from '../services/aiAgent.js';
 import { appendTranscript, endInterview, loadContext, roomOf } from '../services/interviewService.js';
+import { hintEvent } from '../services/interviewerScript.js';
 import * as state from '../services/interviewState.js';
 import { log } from '../utils/logger.js';
 
@@ -141,7 +142,7 @@ export function registerInterviewSocket(io) {
       const index = updated.hintsUsed - 1;
       const payload = { index, total: hints.length, text: hints[index] };
       await appendTranscript(ctx.interviewId, { role: 'system', kind: 'event', text: `Candidate revealed hint ${index + 1} of ${hints.length}: ${hints[index]}` });
-      await state.pushHistory(ctx.interviewId, 'user', `[event] The candidate revealed written hint ${index + 1} of ${hints.length}: "${hints[index]}". Do not repeat it. If they are still stuck, build on it.`);
+      await state.pushHistory(ctx.interviewId, 'user', hintEvent(ctx.problem, index));
       emit('hint:revealed', payload);
       return payload;
     }));

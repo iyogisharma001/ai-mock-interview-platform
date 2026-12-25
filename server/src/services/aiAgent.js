@@ -10,7 +10,7 @@ import { log } from '../utils/logger.js';
 import { appendTranscript } from './interviewService.js';
 import * as state from './interviewState.js';
 import {
-  editorSnapshot, finaliseReport, greeting, heuristicReport, heuristicReview, INTERRUPT_COOLDOWN_SEC, interruptionCandidate,
+  candidateSaid, editorSnapshot, finaliseReport, greeting, heuristicReport, heuristicReview, INTERRUPT_COOLDOWN_SEC, interruptionCandidate,
   interruptionHistoryEvent, metricsOf, REPORT_SYSTEM, reportPrompt, REVIEW_REQUEST_EVENT, REVIEW_SYSTEM, reviewPrompt,
   ruleBasedReply, runFeedback, systemFor, toInterruption,
 } from './interviewerScript.js';
@@ -102,22 +102,26 @@ export function greet(ctx, emit) {
   return speak(ctx, emit, greeting(ctx));
 }
 
-export async function respond(ctx, emit, text) {
+export function respond(ctx, emit, text) {
+  return reply(ctx, emit, text, candidateSaid(text));
+}
+
+async function reply(ctx, emit, text, event) {
   const editor = await state.getEditor(ctx.interviewId);
   return speak(ctx, emit, {
     kind: 'reply',
-    event: text,
+    event,
     fallback: () => {
       const n = hintCursor.get(ctx.interviewId) || 0;
-      const reply = ruleBasedReply(ctx, text, editor?.code, n);
-      if (reply.usedHint) hintCursor.set(ctx.interviewId, n + 1);
-      return reply.text;
+      const answer = ruleBasedReply(ctx, text, editor?.code, n);
+      if (answer.usedHint) hintCursor.set(ctx.interviewId, n + 1);
+      return answer.text;
     },
   });
 }
 
 export function requestReview(ctx, emit) {
-  return respond(ctx, emit, REVIEW_REQUEST_EVENT);
+  return reply(ctx, emit, REVIEW_REQUEST_EVENT, REVIEW_REQUEST_EVENT);
 }
 
 export function commentOnRun(ctx, emit, result) {

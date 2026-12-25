@@ -1,58 +1,34 @@
-// Exercises the Vercel function api/ai.mjs locally with fake request/response objects.
-// Without GEMINI_API_KEY it only checks the not-configured paths; with it, it makes two small calls.
-//   node test/vercelAi.check.mjs
+// Live check of the hosted site's AI function: three small real Gemini calls through api/ai.mjs.
+//   GEMINI_API_KEY=... node server/test/vercelAi.check.mjs
+// The rate-limit store is a stand-in that always says yes. It never prints the key.
 import assert from 'node:assert/strict';
+import { call } from './helpers/vercel.mjs';
 
+if (!process.env.GEMINI_API_KEY) {
+  console.error('GEMINI_API_KEY is not set: nothing to test. The offline tests are in vercelAi.test.js.');
+  process.exit(1);
+}
+process.env.KV_REST_API_URL = 'https://store.example';
+process.env.KV_REST_API_TOKEN = 'unused';
+const realFetch = globalThis.fetch;
+globalThis.fetch = (url, init) => (String(url).startsWith('https://store.example') ? Promise.resolve(Response.json({ result: [0, 0] })) : realFetch(url, init));
 const { default: handler } = await import('../../api/ai.mjs');
-const keyed = Boolean(process.env.GEMINI_API_KEY);
 
-function fakeRes() {
-  const res = { statusCode: 200, headers: {}, body: '', ended: false };
-  res.setHeader = (k, v) => { res.headers[k.toLowerCase()] = v; };
-  res.writeHead = (code, headers) => { res.statusCode = code; Object.assign(res.headers, headers); };
-  res.status = (code) => { res.statusCode = code; return res; };
-  res.json = (data) => { res.body = JSON.stringify(data); res.ended = true; return res; };
-  res.write = (chunk) => { res.body += chunk; };
-  res.end = () => { res.ended = true; };
-  return res;
-}
-const call = async (method, body, headers = {}) => {
-  const res = fakeRes();
-  await handler({ method, body, headers: { host: 'site.example', ...headers } }, res);
-  return res;
-};
+const code = 'def two_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n';
+const base = { slug: 'two-sum', language: 'python' };
 
-const info = await call('GET');
-console.log('GET ->', info.statusCode, info.body);
-assert.equal(JSON.parse(info.body).configured, keyed);
-
-const foreign = await call('POST', { mode: 'chat' }, { origin: 'https://evil.example' });
-assert.equal(foreign.statusCode, 403, 'other websites must be refused');
-
-if (!keyed) {
-  const off = await call('POST', { mode: 'chat', system: 'x', messages: [] }, { origin: 'https://site.example' });
-  assert.equal(off.statusCode, 503);
-  console.log('✔ not-configured behaviour is correct (set GEMINI_API_KEY to test real calls)');
-  process.exit(0);
-}
-
-const chat = await call('POST', {
-  mode: 'chat',
-  system: 'You are an interviewer. One short sentence, no markdown.',
-  messages: [{ role: 'user', content: 'What line is the loop on?\n\n<editor language="python">\n  1| def f(a):\n  2|     for x in a:\n  3|         print(x)\n</editor>' }],
-}, { origin: 'https://site.example' });
+const chat = await call(handler, 'POST', { ...base, action: 'chat', candidateName: 'Asha', history: [], turn: { type: 'message', text: 'Which line is my inner loop on?' }, editor: { code, cursorLine: 3 } });
 console.log('chat ->', chat.statusCode, chat.headers['x-model'], JSON.stringify(chat.body));
 assert.equal(chat.statusCode, 200);
-assert.match(chat.body, /\b(2|two)\b/i);
+assert.match(chat.body, /\b(3|three)\b/i);
 
-const json = await call('POST', {
-  mode: 'json',
-  system: 'Classify the complexity.',
-  prompt: 'for i in a:\n  for j in a:\n    pass',
-  schema: { type: 'object', properties: { time_complexity: { type: 'string' } }, required: ['time_complexity'] },
-  thinkingBudget: 0,
-});
-console.log('json ->', json.statusCode, json.body);
-assert.equal(json.statusCode, 200);
-assert.match(JSON.parse(json.body).result.time_complexity, /n/i);
+const review = await call(handler, 'POST', { ...base, action: 'review', code });
+console.log('review ->', review.statusCode, review.body);
+assert.equal(review.statusCode, 200);
+assert.equal(review.data().result.should_interrupt, true);
+
+const report = await call(handler, 'POST', { ...base, action: 'report', interview: { language: 'python', startedAt: '2026-12-25T10:00:00Z', endedAt: '2026-12-25T10:20:00Z', finalCode: code, transcript: [{ role: 'candidate', kind: 'message', text: 'I check every pair.' }], runs: [], interruptions: 1, hintsUsed: 0 } });
+console.log('report ->', report.statusCode, report.body.slice(0, 300));
+assert.equal(report.statusCode, 200);
+assert.ok(report.data().result.scores);
 console.log('✔ Vercel AI function works');

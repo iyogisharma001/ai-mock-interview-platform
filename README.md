@@ -102,6 +102,8 @@ API_URL=http://localhost:4000 npm --prefix server run test:e2e   # full intervie
 E2E_LANGUAGE=cpp API_URL=http://localhost:4000 npm --prefix server run test:e2e
 ```
 
+The rate-limit script is tested in a real Redis when `TEST_REDIS_URL` is set, and skipped otherwise. `GEMINI_API_KEY=... node server/test/vercelAi.check.mjs` makes three small real calls through `api/ai.mjs`.
+
 GitHub Actions (`.github/workflows/ci.yml`) runs the client build and the first three commands on every pull request and on `main`. The sandbox tests skip themselves when Docker is missing; CI sets `REQUIRE_SANDBOX=true` so that counts as a failure there. `SHARD=1/3` makes `test:cpp` check one third of the problems, so the thirds can run in parallel.
 
 ## Configuration
@@ -169,6 +171,25 @@ npx netlify deploy --prod
 ```
 
 In the project's environment variables set `VITE_API_URL` to the backend origin (for example `https://api.example.com`) before building, then set `CLIENT_ORIGIN` in `deploy.env` to the site URL you are given and restart the backend so CORS allows it.
+
+### 3. The hosted site on its own (Vercel)
+
+When no backend answers, the site runs interviews in the browser and uses two serverless functions:
+
+| Function | What it does | Limits |
+|---|---|---|
+| `api/ai.mjs` | The Gemini interviewer. Accepts three fixed actions (`chat`, `review`, `report`) with validated data. Prompts and schemas are built on the server, and the problem is looked up by its slug. | Per visitor: 20 requests a minute, 400 a day, 20 reports a day. Everyone together: `AI_DAILY_CAP` a day (default 1000). |
+| `api/run-cpp.mjs` | Compiles and runs C++ on Compiler Explorer, with Wandbox as the backup. Both share a 25 second budget, and programs stop themselves after 5 seconds. | Per visitor: 10 runs a minute, 200 a day. |
+
+Set these in Vercel under Settings, Environment Variables, for Production and Preview, then redeploy:
+
+- `GEMINI_API_KEY`
+- `KV_REST_API_URL` and `KV_REST_API_TOKEN`: an Upstash Redis database that holds the counters. The Upstash integration in the Vercel Marketplace adds both. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` work too.
+- Optional: `AI_DAILY_CAP`, `AI_MODEL`, `AI_MODEL_FALLBACKS`
+
+Without the key or the database the AI stays off and the rule-based interviewer runs the interview. The same happens when a limit is reached: the interview continues and the visitor is told why. C++ keeps working without the database, but without limits. Visitor addresses are stored only as keyed hashes, for at most a day.
+
+Both functions refuse requests whose `Origin` is missing or belongs to another site. That stops other websites, not scripts, which can send any `Origin`; the limits are the real protection.
 
 ## Before exposing this to the internet
 

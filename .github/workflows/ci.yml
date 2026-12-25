@@ -59,6 +59,11 @@ jobs:
             script: test:cpp
             images: gcc:13
             shard: 3/3
+    services:
+      redis: # the rate-limit script is tested in a real Redis
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -72,4 +77,5 @@ jobs:
       - run: npm --prefix server run ${{ matrix.script }}
         env:
           REQUIRE_SANDBOX: 'true'
+          TEST_REDIS_URL: redis://127.0.0.1:6379
           SHARD: ${{ matrix.shard }}

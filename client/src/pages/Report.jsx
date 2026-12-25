@@ -254,7 +254,7 @@ export default function Report() {
         <p className="mt-5 leading-relaxed text-ink-100">{r.summary}</p>
         {r.generatedBy === 'heuristic' && (
           <p className="mt-3 rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-xs text-ink-300">
-            Generated from static heuristics only, because no AI model was available for this session.
+            {r.notice || 'Generated from static heuristics only, because no AI model was available for this session.'}
           </p>
         )}
       </header>

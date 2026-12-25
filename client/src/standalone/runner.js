@@ -294,7 +294,7 @@ async function runCpp({ code, problem, tests, scratch, functionName, limits, onO
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(graded ? { code, functionName, signature: problem.cppSignature, tests: tests.map((t) => t.input) } : { code }),
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(35_000),
     });
     data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `The C++ runner answered ${res.status}`);

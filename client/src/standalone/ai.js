@@ -11,15 +11,30 @@ export function aiAvailable() {
   return status;
 }
 
-/** Stream a spoken reply. Resolves when finished; rejects if no text could be produced. */
-export async function chatStream({ system, messages, onDelta, signal }) {
+/** The function answered, but not with what was asked for. `limited` means a usage limit was hit. */
+export class AiError extends Error {
+  constructor(status, data) {
+    super(data?.error || `ai ${status}`);
+    this.limited = Boolean(data?.limited);
+    this.retryAfter = Number(data?.retryAfter) || 60;
+  }
+}
+
+async function post(body, signal) {
   const res = await fetch('/api/ai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode: 'chat', system, messages }),
+    body: JSON.stringify(body),
     signal,
   });
-  if (!res.ok || !res.body) throw new Error(`ai ${res.status}`);
+  if (!res.ok) throw new AiError(res.status, await res.json().catch(() => null));
+  return res;
+}
+
+/** Stream a spoken reply. Resolves when finished; rejects if no text could be produced. */
+export async function chatStream({ onDelta, signal, ...request }) {
+  const res = await post({ action: 'chat', ...request }, signal);
+  if (!res.body) throw new Error('empty reply');
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let received = false;
@@ -35,18 +50,10 @@ export async function chatStream({ system, messages, onDelta, signal }) {
   if (!received) throw new Error('empty reply');
 }
 
-/** Structured output; resolves to the parsed object or null. Never rejects. */
-export async function structured({ system, prompt, schema, thinkingBudget = 0, timeoutMs = 50_000 }) {
-  try {
-    const res = await fetch('/api/ai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: 'json', system, prompt, schema, thinkingBudget }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return null;
-    return (await res.json()).result ?? null;
-  } catch {
-    return null;
-  }
-}
+const result = async (res) => (await res.json()).result ?? null;
+
+/** Should the interviewer interrupt? Resolves to the model's verdict, or null when it has none. */
+export const reviewCode = (request) => post({ action: 'review', ...request }, AbortSignal.timeout(20_000)).then(result);
+
+/** The written report for a finished interview. */
+export const writeReport = (request) => post({ action: 'report', ...request }, AbortSignal.timeout(58_000)).then(result);
