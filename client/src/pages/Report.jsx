@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { SiteHeader, toast, useTitle } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { recordResult } from '../lib/history.js';
+import { progressMessage, waitedMs } from '../lib/reportProgress.js';
 
 const VERDICT = {
   strong_hire: { label: 'Strong hire', tone: 'text-signal' },
@@ -162,6 +163,27 @@ function List({ title, items, marker, tone }) {
   );
 }
 
+function WritingReport({ interview, local }) {
+  const [openedAt] = useState(Date.now);
+  const [now, setNow] = useState(openedAt);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const waited = waitedMs({ now, openedAt, endedAt: interview?.endedAt });
+  return (
+    <div className="mx-auto mt-20 max-w-md text-center">
+      <Loader2 className="mx-auto h-8 w-8 animate-spin text-signal" aria-hidden="true" />
+      <h1 className="mt-6 text-xl font-semibold">Writing your report</h1>
+      <p role="status" className="mt-2 text-sm text-ink-300">{progressMessage(waited)}</p>
+      <p className="mt-4 font-mono text-sm tabular-nums text-ink-400" aria-label="Time so far">{mmss(waited)}</p>
+      <p className="mt-4 text-xs text-ink-400">
+        {local ? 'Keep this tab open: the report is written here.' : 'You can leave this page. The report will be waiting in My interviews.'}
+      </p>
+    </div>
+  );
+}
+
 export default function Report() {
   const { id } = useParams();
   const [state, setState] = useState({ status: 'loading' });
@@ -207,15 +229,10 @@ export default function Report() {
     </div>
   );
 
-  if (state.status === 'loading' || state.status === 'queued') {
-    return shell(
-      <div className="mt-20 text-center">
-        <Loader2 className="mx-auto h-8 w-8 animate-spin text-signal" aria-hidden="true" />
-        <h1 className="mt-6 text-xl font-semibold">Writing your feedback</h1>
-        <p className="mt-2 text-sm text-ink-400">Reviewing your code, test runs and the conversation. This usually takes under a minute.</p>
-      </div>,
-    );
+  if (state.status === 'loading') {
+    return shell(<p role="status" className="mt-20 text-center text-sm text-ink-400"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden="true" />Opening your report…</p>);
   }
+  if (state.status === 'queued') return shell(<WritingReport interview={interview} local={id.startsWith('local-')} />);
   if (state.status === 'none') {
     return shell(<p className="mt-16 text-ink-300">This interview is still in progress. <Link className="text-signal hover:underline" to={`/interview/${id}`}>Return to it</Link> and end the session to get a report.</p>);
   }

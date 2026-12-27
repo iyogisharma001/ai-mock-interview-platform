@@ -19,7 +19,7 @@ Open http://localhost:5173 in Chrome or Edge (voice input uses the Web Speech AP
 
 ### Enabling the LLM interviewer
 
-Without a key the platform runs a rule-based interviewer so everything works offline: heuristic interruptions, canned probing questions and a heuristic report. Set `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) in `server/.env`, or in `deploy.env` for the Docker setups, to switch to Google Gemini for conversation, interruption judgement and the written report. Conversation and code review use `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`; reports try `gemini-3.8-flash` first. `AI_CHAT_MODELS` and `AI_REPORT_MODELS` replace those lists. A model that is overloaded or out of quota hands over to the next one. The choices and Google's free-tier limits are in `server/src/services/models.js`. `GET /api/health` reports which mode is active. All provider code lives in `server/src/services/llm.js`.
+Without a key the platform runs a rule-based interviewer so everything works offline: heuristic interruptions, canned probing questions and a heuristic report. Set `GEMINI_API_KEY` (from https://aistudio.google.com/apikey) in `server/.env`, or in `deploy.env` for the Docker setups, to switch to Google Gemini for conversation, interruption judgement and the written report. It uses `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`. `AI_CHAT_MODELS` (conversation and code review) and `AI_REPORT_MODELS` replace that list. A model that is overloaded or out of quota hands over to the next one. The choices and Google's free-tier limits are in `server/src/services/models.js`. `GET /api/health` reports which mode is active. All provider code lives in `server/src/services/llm.js`.
 
 ## Problem catalogue
 

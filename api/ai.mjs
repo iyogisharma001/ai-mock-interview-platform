@@ -24,11 +24,11 @@ const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const KEY = (process.env.GEMINI_API_KEY || '').trim();
 
 const FIRST_WORD_TIMEOUT_MS = 8000;
-// All the models tried for one answer share a time budget. Only part of it goes to the first model:
-// 3.8 Flash can take over a minute on the free tier, and the others need time to step in.
+// All the models tried for one answer share a time budget. Only part of it goes to the first model,
+// so that the second still has enough to finish when the first is slow.
 const TIME = {
   review: { firstMs: 10_000, totalMs: 18_000 },
-  report: { firstMs: 32_000, totalMs: 55_000 },
+  report: { firstMs: 20_000, totalMs: 45_000 },
 };
 
 export const config = { maxDuration: 60 };

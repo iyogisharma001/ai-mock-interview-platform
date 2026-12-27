@@ -7,6 +7,7 @@ import { MODEL_LIMITS, modelsFor, quotaDay, quotaError, TASKS } from '../src/ser
 test('every default model has a known limit, and settings can replace the lists', () => {
   for (const { models } of Object.values(TASKS)) for (const m of models) assert.ok(MODEL_LIMITS[m], m);
   assert.deepEqual(modelsFor('chat'), TASKS.chat.models);
+  assert.deepEqual(modelsFor('report'), ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
   assert.deepEqual(modelsFor('review', { AI_CHAT_MODELS: ' a-1 , b-2,a-1, ../x' }), ['a-1', 'b-2']);
   assert.deepEqual(modelsFor('report', { AI_CHAT_MODELS: 'a-1' }), TASKS.report.models);
 });
@@ -26,7 +27,7 @@ test('daily and short refusals from Google are told apart', () => {
 });
 
 test('backend: tasks use their own models, and a model without daily quota is not called again', async () => {
-  Object.assign(process.env, { GEMINI_API_KEY: 'test-gemini-key', AI_MODE: 'auto', AI_CHAT_MODELS: '', AI_REPORT_MODELS: '' });
+  Object.assign(process.env, { GEMINI_API_KEY: 'test-gemini-key', AI_MODE: 'auto', AI_CHAT_MODELS: '', AI_REPORT_MODELS: 'gemini-3.8-flash,gemini-3.5-flash-lite' });
   const calls = [];
   globalThis.fetch = async (url, init) => {
     const model = String(url.url || url).match(/models\/([^:]+):/)[1];
