@@ -5,6 +5,7 @@ import { SiteHeader, toast, useTitle } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { recordResult } from '../lib/history.js';
 import { progressMessage, waitedMs } from '../lib/reportProgress.js';
+import { testsPassed } from '../lib/testsPassed.js';
 
 const VERDICT = {
   strong_hire: { label: 'Strong hire', tone: 'text-signal' },
@@ -287,7 +288,7 @@ export default function Report() {
         {[
           ['Your time', r.timeComplexity],
           ['Your space', r.spaceComplexity],
-          ['Tests passed', r.metrics?.totalTests ? `${r.metrics.bestPassed}/${r.metrics.totalTests}` : 'n/a'],
+          testsPassed(r.metrics),
           ['Interruptions', r.metrics?.interruptions ?? 0],
           ['Hints used', r.metrics?.hintsUsed ?? 0],
           ['Duration', `${minutes} min`],

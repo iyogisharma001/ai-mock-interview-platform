@@ -6,6 +6,7 @@ import { Problem } from '../models/Problem.js';
 import { Report } from '../models/Report.js';
 import { QUEUES } from '../queues/index.js';
 import { generateReport } from '../services/aiAgent.js';
+import { lastRunOf } from '../services/interviewerScript.js';
 import { runInSandbox } from '../services/sandboxEngine.js';
 import { log } from '../utils/logger.js';
 
@@ -36,6 +37,10 @@ async function processExecution(job) {
     { _id: interviewId },
     { $push: { runs: { jobId: job.id, status: result.status, passed: result.passed, total: result.total, durationMs: result.durationMs, timedOut: result.timedOut } } },
   );
+  // Two runs can overlap (for example after a page reload): keep the one that was started last.
+  const at = new Date(job.timestamp);
+  const lastRun = lastRunOf(result, code);
+  if (lastRun) await Interview.updateOne({ _id: interviewId, 'lastRun.at': { $not: { $gt: at } } }, { $set: { lastRun: { ...lastRun, at } } });
   return { interviewId, ...result };
 }
 

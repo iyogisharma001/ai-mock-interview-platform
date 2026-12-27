@@ -4,7 +4,7 @@
 // uses the site's /api/ai function when it is configured, or the rule-based script otherwise.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  finaliseReport, greeting, heuristicReport, heuristicReview, INTERRUPT_COOLDOWN_SEC, interruptionCandidate, metricsOf,
+  finaliseReport, greeting, heuristicReport, heuristicReview, INTERRUPT_COOLDOWN_SEC, interruptionCandidate, lastRunOf, metricsOf,
   ruleBasedReply, runFeedback, runTurn, toInterruption,
 } from '../../../server/src/services/interviewerScript.js';
 import { aiAvailable, chatStream, reviewCode, writeReport } from '../standalone/ai.js';
@@ -31,6 +31,7 @@ export async function writeLocalReport(record, problem) {
         interview: {
           language, startedAt, endedAt, finalCode, interruptions, hintsUsed,
           transcript: interview.transcript.map(({ role, kind, text }) => ({ role, kind, text })),
+          lastRun: interview.lastRun,
           runs: interview.runs.map(({ status, passed, durationMs }) => ({ status, passed, durationMs })),
         },
       });
@@ -249,8 +250,10 @@ export function useLocalInterview(interviewId, voice, getEditorState, enabled) {
       setTerminal((list) => [...list, { stream, text }].slice(-MAX_TERMINAL_LINES));
     };
     push('system', `$ run ${rec.current.language} ${rec.current.language === 'cpp' ? 'on the hosted compiler' : 'in your browser'} · ${problem.current.testCases.length ? `${problem.current.testCases.length} tests` : 'scratch run'} · 5 s limit`);
-    const result = await runInBrowser({ code: rec.current.code, language: rec.current.language, problem: problem.current, onOutput: push });
+    const tested = rec.current.code; // the candidate can keep typing while the tests run
+    const result = await runInBrowser({ code: tested, language: rec.current.language, problem: problem.current, onOutput: push });
     rec.current.runs.push({ status: result.status, passed: result.passed, total: result.total, durationMs: result.durationMs, timedOut: result.timedOut, at: new Date().toISOString() });
+    rec.current.lastRun = lastRunOf(result, tested) ?? rec.current.lastRun;
     persist();
     setRun({ state: 'done', result });
     speak({ ...runFeedback(result), turn: runTurn(result) });

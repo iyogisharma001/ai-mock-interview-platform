@@ -28,6 +28,8 @@ const reportSchema = new Schema(
       durationSec: Number,
       runs: Number,
       bestPassed: Number,
+      lastPassed: Number, // null: the tests never ran. Missing on older reports
+      codeChanged: Boolean, // after the last run. null: unknown
       totalTests: Number,
       interruptions: Number,
       hintsUsed: Number,

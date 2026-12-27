@@ -31,7 +31,7 @@ export const numbered = (code) => String(code || '').split('\n').map((line, i) =
 // Text from the candidate (speech, code, program output) goes into prompts next to our own markers.
 // It must not be able to close a block early or pose as an [event] notification.
 const contained = (text) => String(text || '')
-  .replace(/<(?=\/?(editor|final_code|transcript)\b)/gi, '‹')
+  .replace(/<(?=\/?(editor|final_code|last_run|transcript)\b)/gi, '‹')
   .replace(/\[(\s*event\s*)\]/gi, '($1)');
 const oneLine = (text) => contained(text).replace(/\s+/g, ' ').trim();
 
@@ -102,6 +102,20 @@ export function ruleBasedReply({ problem: p, language }, text, code, hintIndex =
   return { text: PROBES[Math.floor(Math.random() * PROBES.length)] };
 }
 
+/** Test values as shown to people and models. */
+export const preview = (value) => {
+  const json = JSON.stringify(value) ?? 'undefined';
+  return json.length > 300 ? `${json.slice(0, 300)}…` : json;
+};
+
+/** The line of an error that says what went wrong: JavaScript puts it before the stack, Python after. */
+export function errorLine(error) {
+  const lines = String(error || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.filter((l) => !/^at\s|@\S*:\d+:\d+$/.test(l)).pop() || lines.pop() || '';
+}
+
+const describeFailure = (r) => `test ${r.index + 1}: input ${r.input}, expected ${r.expected}, got ${oneLine(r.actual ?? r.status)}${r.error ? ` (${oneLine(errorLine(r.error))})` : ''}`;
+
 export function runFeedback(result) {
   if (result.status === 'unavailable') {
     return {
@@ -122,8 +136,7 @@ export function runFeedback(result) {
       },
     };
   }
-  const failing = result.results.filter((r) => !r.passed && !r.hidden).slice(0, 2)
-    .map((r) => `test ${r.index + 1}: input ${r.input}, expected ${r.expected}, got ${contained(r.actual ?? r.status)}${r.error ? ` (${contained(r.error.split('\n').filter(Boolean).pop())})` : ''}`);
+  const failing = result.results.filter((r) => !r.passed && !r.hidden).slice(0, 2).map(describeFailure);
   const hiddenFails = result.results.filter((r) => !r.passed && r.hidden).length;
   const event = [
     `[event] The candidate ran the test suite. Status: ${result.status}. Passed ${result.passed} of ${result.total} in ${result.durationMs} ms.`,
@@ -230,7 +243,7 @@ export function turnEvent(ctx, turn) {
 }
 
 /** The parts of a run result that the interviewer reacts to, small enough to keep and send. */
-export function runTurn(result) {
+export function runTurn(result, maxFailures = 2) {
   const tests = result.results || [];
   return {
     type: 'run',
@@ -243,11 +256,62 @@ export function runTurn(result) {
       error: String(result.error || '').slice(0, 600),
       stderr: String(result.stderr || '').slice(-600),
       stdoutTail: String(result.stdoutTail || '').slice(-1200),
-      failures: tests.filter((r) => !r.passed && !r.hidden).slice(0, 2).map((r) => ({ index: r.index, actual: r.actual, status: r.status, error: String(r.error || '').slice(-600) })),
+      failures: tests.filter((r) => !r.passed && !r.hidden).slice(0, maxFailures).map((r) => ({ index: r.index, actual: r.actual, status: r.status, error: errorLine(r.error).slice(0, 600) })),
       hiddenFails: tests.filter((r) => !r.passed && r.hidden).length,
     },
   };
 }
+
+/**
+ * The opposite of runTurn: a full result again. Test inputs and expected values come from the problem,
+ * so they are never stored with a run or accepted from a browser.
+ */
+export function withResults(run, problem) {
+  const tests = problem.testCases || [];
+  const failures = (run.failures || []).filter((f) => Number.isInteger(f.index) && tests[f.index] && !tests[f.index].hidden);
+  return {
+    ...run,
+    total: tests.length,
+    results: [
+      ...failures.map((f) => ({ ...f, passed: false, hidden: false, input: preview(tests[f.index].input), expected: preview(tests[f.index].expected) })),
+      ...Array.from({ length: run.hiddenFails || 0 }, () => ({ passed: false, hidden: true })),
+    ],
+  };
+}
+
+// --- The last run, kept for the report --------------------------------------------------------------
+
+export const REPORT_FAILURES = 10; // visible failing tests kept for the report
+
+/** A short fingerprint of some code (cyrb53), to tell whether it changed. Not for security. */
+export function codeHash(code) {
+  const text = String(code || '').replace(/\r\n/g, '\n').trimEnd();
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+/**
+ * What the report needs to know about a run. `code` is the code that was tested, not what is in the
+ * editor now. Null when the code was never executed (the C++ service was down): that says nothing
+ * about the code, so the run before it stays the last one.
+ */
+export function lastRunOf(result, code) {
+  if (result.status === 'unavailable') return null;
+  const { stdoutTail, stderr, error, ...run } = runTurn(result, REPORT_FAILURES).result;
+  // Output can contain hidden inputs that the candidate printed. Compiler messages cannot.
+  return { ...run, ...(result.status === 'compile_error' && { error, stderr }), codeHash: codeHash(code) };
+}
+
+/** The last run that executed. Interviews saved before `lastRun` existed only have the summary in `runs`. */
+const lastExecuted = (interview) => interview.lastRun || interview.runs.filter((r) => r.status !== 'unavailable').pop() || null;
 
 // --- JSON schemas for structured model output (plain JSON Schema, usable anywhere) ----------------
 
@@ -296,13 +360,17 @@ export const REPORT_SCHEMA = {
 
 export const clamp = (n) => Math.max(0, Math.min(10, Math.round(Number(n) || 0)));
 
-/** `interview` needs: startedAt, endedAt, runs, interruptions, hintsUsed, transcript. */
+/** `interview` needs: startedAt, endedAt, runs, lastRun (if any), finalCode, interruptions, hintsUsed, transcript. */
 export function metricsOf(interview, problem) {
   const best = interview.runs.reduce((m, r) => Math.max(m, r.passed || 0), 0);
+  const last = lastExecuted(interview);
+  const tested = last && last.mode !== 'scratch' && last.total !== 0;
   return {
     durationSec: Math.round((new Date(interview.endedAt || Date.now()) - new Date(interview.startedAt)) / 1000),
     runs: interview.runs.length,
     bestPassed: best,
+    lastPassed: tested ? last.passed || 0 : null, // null: the tests never ran
+    codeChanged: interview.lastRun ? interview.lastRun.codeHash !== codeHash(interview.finalCode) : null, // since the last run; null: unknown
     totalTests: (problem.testCases || []).length,
     interruptions: interview.interruptions || 0,
     hintsUsed: interview.hintsUsed || 0,
@@ -310,19 +378,56 @@ export function metricsOf(interview, problem) {
   };
 }
 
+/** The last run in words. For hidden tests it says only how many failed. */
+function lastRunDetails(interview, problem, metrics) {
+  if (problem.type !== 'coding') return '';
+  const last = lastExecuted(interview);
+  if (!last) {
+    return interview.runs.length
+      ? 'The code was never executed, because the service that runs it was unavailable. This is not the candidate\'s fault: judge the code by reading it.'
+      : 'The candidate never ran the code. Judge it by reading it.';
+  }
+  const lines = [`Status: ${last.status}.${metrics.lastPassed === null ? '' : ` Passed ${metrics.lastPassed} of ${metrics.totalTests} tests.`}`];
+  if (!interview.lastRun) lines.push('Which tests failed was not recorded.');
+  else if (last.status === 'compile_error') {
+    lines.push('The code did not compile or load, so no test ran.', `Error: ${oneLine(last.error)}`);
+    if (last.stderr) lines.push(`Compiler output (end):\n${contained(last.stderr)}`);
+  } else {
+    const failed = withResults(last, problem).results;
+    const visible = failed.filter((r) => !r.hidden);
+    const ran = visible.filter((r) => r.status === 'failed' || r.status === 'error');
+    const stopped = visible.filter((r) => !ran.includes(r));
+    const hidden = failed.length - visible.length;
+    if (ran.length) lines.push('Failing visible tests:', ...ran.map((r) => `- ${describeFailure(r)}`));
+    if (stopped.length) lines.push(`No result, because the run stopped first: visible test ${stopped.map((r) => r.index + 1).join(', ')}.`);
+    if (hidden) lines.push(`Hidden tests that did not pass: ${hidden}. Their contents are not available to you: do not guess them.`);
+  }
+  if (metrics.codeChanged) lines.push('The code was changed after this run, so these results may be out of date. Read the final code to judge whether they still apply.');
+  else if (metrics.codeChanged === false) lines.push('This run tested the final code. Do not call a line correct if these results contradict it.');
+  else lines.push('It is not known whether the code changed after this run.');
+  return lines.join('\n');
+}
+
 export function reportPrompt(interview, problem, metrics) {
   const transcript = interview.transcript
     .map((t) => `${t.role.toUpperCase()}${t.kind === 'interruption' ? ' (INTERRUPTION)' : ''}: ${oneLine(t.text)}`)
     .join('\n');
-  return `Problem: ${problem.title} (${problem.difficulty}, ${problem.type})\nTarget complexity: ${problem.expectedTime} time${problem.expectedSpace ? `, ${problem.expectedSpace} space` : ''}\n\n${problem.description}\n\nObjective metrics: ${JSON.stringify(metrics)}\nTest runs (chronological): ${JSON.stringify(interview.runs.map((r) => ({ status: r.status, passed: r.passed, total: r.total, ms: r.durationMs })))}\n\n<final_code language="${interview.language}">\n${numbered(contained(interview.finalCode))}\n</final_code>\n\n<transcript>\n${transcript || '(the candidate said nothing)'}\n</transcript>`;
+  const lastRun = lastRunDetails(interview, problem, metrics);
+  return `Problem: ${problem.title} (${problem.difficulty}, ${problem.type})\nTarget complexity: ${problem.expectedTime} time${problem.expectedSpace ? `, ${problem.expectedSpace} space` : ''}\n\n${problem.description}\n\nObjective metrics (lastPassed is from the last run; bestPassed is the best of all runs, perhaps with older code): ${JSON.stringify(metrics)}\nTest runs (chronological; "unavailable" means the code could not be executed, which says nothing about it): ${JSON.stringify(interview.runs.map((r) => (r.status === 'unavailable' ? { status: r.status } : { status: r.status, passed: r.passed, total: r.total, ms: r.durationMs })))}${lastRun ? `\n\n<last_run>\n${lastRun}\n</last_run>` : ''}\n\n<final_code language="${interview.language}">\n${numbered(contained(interview.finalCode))}\n</final_code>\n\n<transcript>\n${transcript || '(the candidate said nothing)'}\n</transcript>`;
 }
 
 export function heuristicReport(interview, problem, metrics) {
   const analysis = analyzeComplexity(interview.finalCode, interview.language);
   const isCoding = problem.type === 'coding';
   const hasTests = metrics.totalTests > 0;
-  // Without a test suite the heuristics cannot judge correctness, so it stays neutral.
-  const passRate = hasTests ? metrics.bestPassed / metrics.totalTests : 0.5;
+  const tested = hasTests && metrics.lastPassed !== null;
+  const failedToLoad = lastExecuted(interview)?.status === 'compile_error';
+  // Without test results the heuristics cannot judge correctness, so it stays neutral. Never pressing
+  // Run is the candidate's choice and counts as 0; a run that could not be executed is not.
+  const passRate = tested ? metrics.lastPassed / metrics.totalTests : hasTests && metrics.runs === 0 ? 0 : 0.5;
+  const testSummary = tested
+    ? `passed ${metrics.lastPassed} of ${metrics.totalTests} tests on ${problem.title} in the last of ${metrics.runs} run(s)`
+    : metrics.runs === 0 ? `never ran the tests on ${problem.title}` : `worked on ${problem.title}, but the tests could not be run`;
   const optimal = analysis.rank <= complexityRank(problem.expectedTime);
   const scores = {
     correctness: clamp(isCoding ? passRate * 10 : 5),
@@ -339,18 +444,20 @@ export function heuristicReport(interview, problem, metrics) {
     summary: isCoding && !hasTests
       ? `${interview.candidateName} worked on ${problem.title}, which has no automated test suite, across ${metrics.runs} scratch run(s) and ${metrics.hintsUsed} hint(s). The final solution is estimated at ${analysis.estimate} time against a target of ${problem.expectedTime}. Correctness could not be verified: this report was produced by static heuristics because no AI model was available.`
       : isCoding
-      ? `${interview.candidateName} passed ${metrics.bestPassed} of ${metrics.totalTests} tests on ${problem.title} across ${metrics.runs} run(s). The final solution is estimated at ${analysis.estimate} time against a target of ${problem.expectedTime}. The interviewer interrupted ${metrics.interruptions} time(s) for suboptimal patterns. This report was produced by static heuristics because no AI model was available.`
+      ? `${interview.candidateName} ${testSummary}.${metrics.codeChanged ? ' The code was changed after that run, so the results may not apply to the final code.' : ''} The final solution is estimated at ${analysis.estimate} time against a target of ${problem.expectedTime}. The interviewer interrupted ${metrics.interruptions} time(s) for suboptimal patterns. This report was produced by static heuristics because no AI model was available.`
       : `${interview.candidateName} completed the ${problem.title} design discussion with ${metrics.candidateTurns} spoken or typed turns. This report was produced by static heuristics because no AI model was available, so it cannot judge design quality.`,
     timeComplexity: isCoding ? analysis.estimate : 'n/a',
     spaceComplexity: 'not analysed',
     optimalComplexity: isCoding ? `${problem.expectedTime} time${problem.expectedSpace ? `, ${problem.expectedSpace} space` : ''}` : 'n/a',
     strengths: [
-      hasTests && passRate === 1 ? 'All tests pass, including hidden cases.' : null,
+      tested && passRate === 1 ? (metrics.codeChanged === false ? 'All tests pass, including hidden cases.' : 'All tests passed in the last run, including hidden cases.') : null,
       optimal && isCoding ? 'Final solution meets the target time complexity.' : null,
       metrics.candidateTurns >= 5 ? 'Communicated consistently throughout the session.' : null,
     ].filter(Boolean),
     improvements: [
-      isCoding && hasTests && passRate < 1 ? `${metrics.totalTests - metrics.bestPassed} test(s) still failing: revisit edge cases.` : null,
+      isCoding && failedToLoad ? 'The code did not compile or load in the last run.' : null,
+      isCoding && tested && !failedToLoad && passRate < 1 ? `${metrics.totalTests - metrics.lastPassed} test(s) did not pass in the last run: revisit edge cases.` : null,
+      isCoding && metrics.codeChanged ? 'You changed the code after the last run, so the final code is untested. Run it again before you finish.' : null,
       metrics.hintsUsed >= 2 ? `Needed ${metrics.hintsUsed} hints: practise this topic until the first idea comes unprompted.` : null,
       isCoding && !optimal ? `Solution is ${analysis.estimate}; the expected approach is ${problem.expectedTime}.` : null,
       metrics.candidateTurns < 3 ? 'Think out loud more: the interviewer had little insight into your reasoning.' : null,
