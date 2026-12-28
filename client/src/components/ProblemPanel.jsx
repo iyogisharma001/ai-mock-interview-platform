@@ -1,6 +1,7 @@
 // Left side of the interview room: the problem, the hints, and a private notes pad, as tabs.
 import { FileText, Lightbulb, NotebookPen } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { DISCUSSION_ONLY } from '../lib/problemList.js';
 
 const notesKey = (interviewId) => `whiteboard:notes:${interviewId}`;
 
@@ -77,7 +78,7 @@ export default function ProblemPanel({ interviewId, problem, language, hints, li
               {problem.hasTests ? (
                 <>{problem.totalTests} tests, {problem.totalTests - problem.sampleTests.length} hidden. Implement <code className="font-mono text-ink-100">{problem.functionName[language]}</code>.</>
               ) : (
-                <>No automatic tests for this one. Run code runs your file as it is, so call your solution with your own inputs and print the result.</>
+                <><span className="font-medium text-ink-100">{DISCUSSION_ONLY}.</span> No automatic tests for this one. Run code runs your file as it is, so call your solution with your own inputs and print the result.</>
               )}
             </p>
           )}

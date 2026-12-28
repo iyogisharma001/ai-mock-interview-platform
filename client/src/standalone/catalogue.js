@@ -1,9 +1,10 @@
 // The full problem catalogue, shipped with the site (public/catalogue.json), so problems are always
-// available even when the backend is offline. Fetched once, on first use.
+// available even when the backend is offline. Fetched once, on first use. `no-cache` still keeps a copy, but asks
+// the server whether it changed before using it, so returning visitors never see an old list.
 let cache = null;
 
 export function loadCatalogue() {
-  cache ??= fetch('/catalogue.json', { cache: 'force-cache' })
+  cache ??= fetch('/catalogue.json', { cache: 'no-cache' })
     .then((res) => {
       if (!res.ok) throw new Error(`catalogue ${res.status}`);
       return res.json();
