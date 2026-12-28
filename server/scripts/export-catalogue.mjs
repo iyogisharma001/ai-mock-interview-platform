@@ -1,14 +1,18 @@
 // Writes the full problem catalogue to client/public/catalogue.json so the hosted site can work on
 // its own when the backend is unreachable. Run after changing anything in src/seed:
 //   npm --prefix server run catalogue:export
+// It also writes the numbers shown on the landing page, so they always match the catalogue.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { statsOf } from '../../client/src/lib/problemList.js';
 import { SHEETS } from '../src/seed/catalog/index.js';
 import { buildProblems } from '../src/seed/problems.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const target = path.resolve(here, '..', '..', 'client', 'public', 'catalogue.json');
+
+const statsTarget = path.resolve(here, '..', '..', 'client', 'src', 'lib', 'catalogueStats.json');
 
 const { problems } = buildProblems();
 const items = problems
@@ -35,5 +39,6 @@ const items = problems
   }));
 
 writeFileSync(target, JSON.stringify({ version: 1, sheets: SHEETS, problems: items }));
+writeFileSync(statsTarget, `${JSON.stringify(statsOf(items), null, 2)}\n`);
 const kb = Math.round(JSON.stringify({ sheets: SHEETS, problems: items }).length / 1024);
 console.log(`Wrote ${items.length} problems (${kb} KB) to ${path.relative(process.cwd(), target)}`);

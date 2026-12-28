@@ -1,11 +1,12 @@
 // The problem sheet: every problem grouped into steps (by topic, or by day for Striver's SDE sheet),
 // each step a collapsible card with its own progress, and rows you can tick, star and start.
 import {
-  ArrowRight, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Lightbulb, ListChecks, Mic, RotateCw, Search, SearchX, Shuffle, Star,
+  ArrowRight, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Lightbulb, ListChecks, MessageSquare, Mic, RotateCw, Search, SearchX, Shuffle, Star,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SiteFooter, SiteHeader, Skeleton, toast, useTitle } from '../components/ui.jsx';
+import { DISCUSSION_ONLY, discussionNote, pickRandom, testsFirst } from '../lib/problemList.js';
 import { toggleRevision, toggleSolved, useProgress } from '../lib/progress.js';
 import { loadCatalogue } from '../standalone/catalogue.js';
 
@@ -82,7 +83,9 @@ function ProblemRow({ problem, entry }) {
         </Link>
         <div className="mt-0.5 flex items-center gap-2.5 text-[11px] text-ink-400">
           {entry?.status === 'attempted' && <span className="text-medium">Attempted</span>}
-          {problem.hasTests && <span className="flex items-center gap-1" title="Graded by automatic tests"><ListChecks className="h-3 w-3" aria-hidden="true" />Tests</span>}
+          {problem.hasTests
+            ? <span className="flex items-center gap-1 whitespace-nowrap font-medium text-signal" title="Graded by automatic tests"><ListChecks className="h-3 w-3" aria-hidden="true" />Tests</span>
+            : <span className="flex items-center gap-1 whitespace-nowrap" title={discussionNote(problem.type)}><MessageSquare className="h-3 w-3" aria-hidden="true" />{DISCUSSION_ONLY}</span>}
           {problem.hints > 0 && <span className="flex items-center gap-1"><Lightbulb className="h-3 w-3" aria-hidden="true" />{problem.hints} hint{problem.hints === 1 ? '' : 's'}</span>}
           <span className={`sm:hidden ${style.text}`}>{style.label}</span>
         </div>
@@ -173,7 +176,7 @@ export default function Problems() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Problems in the selected sheet, grouped into ordered steps.
+  // Problems in the selected sheet, grouped into ordered steps. In each step, those with tests come first.
   const steps = useMemo(() => {
     if (!catalogue) return [];
     const groups = new Map();
@@ -184,7 +187,7 @@ export default function Problems() {
       }
       const rank = (t) => (TOPIC_ORDER.includes(t) ? TOPIC_ORDER.indexOf(t) : TOPIC_ORDER.length);
       return [...groups].sort(([a], [b]) => rank(a) - rank(b)).map(([name, problems]) => ({
-        name, problems: [...problems].sort((a, b) => DIFF_RANK[a.difficulty] - DIFF_RANK[b.difficulty]),
+        name, problems: testsFirst(problems.sort((a, b) => DIFF_RANK[a.difficulty] - DIFF_RANK[b.difficulty])),
       }));
     }
     for (const p of catalogue) {
@@ -194,7 +197,7 @@ export default function Problems() {
       groups.get(name).push(p);
     }
     const day = (name) => Number(/Day (\d+)/.exec(name)?.[1] ?? 999);
-    return [...groups].sort(([a], [b]) => day(a) - day(b)).map(([name, problems]) => ({ name: name.replace(/^Day \d+:\s*/, ''), problems }));
+    return [...groups].sort(([a], [b]) => day(a) - day(b)).map(([name, problems]) => ({ name: name.replace(/^Day \d+:\s*/, ''), problems: testsFirst(problems) }));
   }, [catalogue, sheet]);
 
   const filtering = Boolean(query || difficulty || status || testsOnly);
@@ -244,7 +247,7 @@ export default function Problems() {
 
   const surprise = () => {
     const pool = shown.flatMap((s) => s.visible).filter((p) => progress[p.slug]?.status !== 'solved');
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const pick = pickRandom(pool);
     if (pick) navigate(`/problems/${pick.slug}`);
     else toast('Nothing unsolved matches those filters.', { tone: 'info' });
   };
@@ -331,7 +334,7 @@ export default function Problems() {
             {allOpen ? <ChevronsDownUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden="true" />}
             {allOpen ? 'Collapse' : 'Expand'}
           </button>
-          <button type="button" onClick={surprise} className="flex items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs font-medium text-ink-300 hover:text-ink-100" title="Open a random unsolved problem">
+          <button type="button" onClick={surprise} className="flex items-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-xs font-medium text-ink-300 hover:text-ink-100" title="Open a random unsolved problem, with tests if there is one">
             <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />Random
           </button>
         </div>

@@ -1,12 +1,13 @@
 // The step between choosing a problem and starting: preview the problem, choose language and
 // length, and check the microphone and speakers, like the waiting room of a video call.
-import { ArrowLeft, ArrowRight, CircleCheck, Clock, Lightbulb, ListChecks, Loader2, Mic, MicOff, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck, Clock, Lightbulb, ListChecks, Loader2, MessageSquare, Mic, MicOff, Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { SiteHeader, Skeleton, toast, useTitle } from '../components/ui.jsx';
 import { useMicLevel } from '../hooks/useMicLevel.js';
 import { api, currentMode, LANGUAGES } from '../lib/api.js';
 import { recordInterview } from '../lib/history.js';
+import { DISCUSSION_ONLY, discussionNote } from '../lib/problemList.js';
 
 const DIFFICULTY = { easy: 'text-signal', medium: 'text-medium', hard: 'text-fail' };
 const DURATIONS = [30, 45, 60];
@@ -168,10 +169,15 @@ export default function Lobby() {
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">{problem.title}</h1>
               <div className="mt-6 whitespace-pre-wrap rounded-xl border border-ink-800 bg-ink-900 p-5 text-sm leading-relaxed text-ink-300">{problem.description}</div>
               <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-300">
-                {!isDesign && (
+                {problem.hasTests ? (
                   <li className="flex items-center gap-2">
                     <ListChecks className="h-4 w-4 text-ink-400" aria-hidden="true" />
-                    {problem.hasTests ? `${problem.totalTests} automatic tests (${problem.totalTests - problem.sampleTests.length} hidden)` : 'No automatic tests: you test with your own inputs'}
+                    {`${problem.totalTests} automatic tests (${problem.totalTests - problem.sampleTests.length} hidden)`}
+                  </li>
+                ) : (
+                  <li className="flex items-start gap-2">
+                    <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
+                    <span><span className="font-medium text-ink-100">{DISCUSSION_ONLY}.</span> {discussionNote(problem.type)}</span>
                   </li>
                 )}
                 {problem.hintCount > 0 && <li className="flex items-center gap-2"><Lightbulb className="h-4 w-4 text-ink-400" aria-hidden="true" />{problem.hintCount} hints available</li>}

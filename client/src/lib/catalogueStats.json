@@ -1,0 +1,113 @@
+{
+  "total": 1137,
+  "withTests": 42,
+  "withoutTests": 1095,
+  "withLargeInput": 17,
+  "striverSde": 186,
+  "topics": {
+    "Arrays": {
+      "total": 82,
+      "withTests": 11
+    },
+    "Hashing": {
+      "total": 46,
+      "withTests": 3
+    },
+    "Linked List": {
+      "total": 52,
+      "withTests": 0
+    },
+    "Two Pointers": {
+      "total": 30,
+      "withTests": 1
+    },
+    "Greedy": {
+      "total": 46,
+      "withTests": 0
+    },
+    "Backtracking": {
+      "total": 42,
+      "withTests": 1
+    },
+    "Binary Search": {
+      "total": 53,
+      "withTests": 4
+    },
+    "Heap": {
+      "total": 42,
+      "withTests": 2
+    },
+    "Stack": {
+      "total": 47,
+      "withTests": 3
+    },
+    "Strings": {
+      "total": 95,
+      "withTests": 3
+    },
+    "Trees": {
+      "total": 92,
+      "withTests": 0
+    },
+    "Binary Search Tree": {
+      "total": 35,
+      "withTests": 0
+    },
+    "Graphs": {
+      "total": 83,
+      "withTests": 1
+    },
+    "Dynamic Programming": {
+      "total": 116,
+      "withTests": 11
+    },
+    "Trie": {
+      "total": 22,
+      "withTests": 0
+    },
+    "Matrix": {
+      "total": 26,
+      "withTests": 1
+    },
+    "Prefix Sum": {
+      "total": 15,
+      "withTests": 1
+    },
+    "Intervals": {
+      "total": 14,
+      "withTests": 0
+    },
+    "Sliding Window": {
+      "total": 25,
+      "withTests": 0
+    },
+    "Queue": {
+      "total": 14,
+      "withTests": 0
+    },
+    "Sorting": {
+      "total": 15,
+      "withTests": 0
+    },
+    "Union Find": {
+      "total": 20,
+      "withTests": 0
+    },
+    "Math": {
+      "total": 55,
+      "withTests": 0
+    },
+    "Bit Manipulation": {
+      "total": 28,
+      "withTests": 0
+    },
+    "Design": {
+      "total": 22,
+      "withTests": 0
+    },
+    "System Design": {
+      "total": 20,
+      "withTests": 0
+    }
+  }
+}

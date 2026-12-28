@@ -1,6 +1,10 @@
 import { ArrowRight, FileText, Lightbulb, ListChecks, Mic, Play, ScanSearch, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SiteFooter, SiteHeader, useTitle } from '../components/ui.jsx';
+import stats from '../lib/catalogueStats.json'; // written by `npm --prefix server run catalogue:export`
+import { topicNote } from '../lib/problemList.js';
+
+const number = (n) => n.toLocaleString('en-US');
 
 // An illustrated, non-interactive version of the interview screen, so visitors see the product.
 function ProductPreview() {
@@ -59,21 +63,21 @@ function ProductPreview() {
 const FEATURES = [
   { icon: Mic, title: 'Talk through your approach', body: 'Speak or type. The interviewer listens, asks follow-up questions and answers out loud, the way a person would on a video call.' },
   { icon: ScanSearch, title: 'Interrupted when you go off track', body: 'Start writing an O(n²) loop where a linear solution exists and it stops you, pointing at the lines in question.' },
-  { icon: ShieldCheck, title: 'Code runs against real tests', body: 'Visible and hidden test cases, including large inputs that only a fast enough solution gets through in time.' },
+  { icon: ShieldCheck, title: 'Code runs against real tests', body: `${number(stats.withTests)} problems have visible and hidden test cases. ${number(stats.withLargeInput)} of them include a large input, where a slow solution can run out of time.` },
   { icon: Lightbulb, title: 'Hints, one at a time', body: 'Each problem has graded hints. Using one is fine, but it is noted in your report, as it would be in a real interview.' },
   { icon: FileText, title: 'A written report afterwards', body: 'A hire or no-hire verdict, scores for problem solving, code quality, communication, testing and complexity, and notes on your code.' },
   { icon: ListChecks, title: 'Track what you have solved', body: "Tick problems off, mark them for revision and work through the topic roadmap or Striver's SDE sheet day by day." },
 ];
 
 const STEPS = [
-  { title: 'Choose a problem', body: 'Pick from 1,137 problems by topic, difficulty or sheet. Set the length: 30, 45 or 60 minutes.' },
-  { title: 'Solve it out loud', body: 'Explain your idea first, then code it in Python, JavaScript or C++ and run the tests.' },
+  { title: 'Choose a problem', body: `Pick one of ${number(stats.withTests)} problems with automatic tests, or one of ${number(stats.withoutTests)} more to talk through. Set the length: 30, 45 or 60 minutes.` },
+  { title: 'Solve it out loud', body: 'Explain your idea first, then code it in Python, JavaScript or C++ and run it, against tests if the problem has them.' },
   { title: 'Read your report', body: 'See where you lost marks and which topics to practise next.' },
 ];
 
 const TOPICS = [
-  ['Arrays', 82], ['Strings', 95], ['Linked List', 52], ['Binary Search', 53], ['Trees', 92], ['Graphs', 83],
-  ['Dynamic Programming', 116], ['Greedy', 46], ['Stack', 47], ['Heap', 42], ['Backtracking', 42], ['System Design', 20],
+  'Arrays', 'Strings', 'Linked List', 'Binary Search', 'Trees', 'Graphs',
+  'Dynamic Programming', 'Greedy', 'Stack', 'Heap', 'Backtracking', 'System Design',
 ];
 
 export default function Landing() {
@@ -108,7 +112,7 @@ export default function Landing() {
 
         <section className="border-b border-ink-800 bg-ink-900">
           <dl className="mx-auto grid max-w-6xl grid-cols-2 divide-ink-800 px-4 sm:grid-cols-4 sm:divide-x sm:px-6">
-            {[['1,137', 'problems'], ['186', "from Striver's SDE sheet"], ['26', 'topics'], ['3', 'languages: Python, JavaScript, C++']].map(([value, label]) => (
+            {[[number(stats.withTests), 'problems with automatic tests'], [number(stats.withoutTests), 'more to talk through'], [number(stats.striverSde), "from Striver's SDE sheet"], ['3', 'languages: Python, JavaScript, C++']].map(([value, label]) => (
               <div key={label} className="py-6 sm:px-6 sm:first:pl-0">
                 <dt className="sr-only">{label}</dt>
                 <dd className="text-2xl font-semibold tracking-tight">{value}</dd>
@@ -157,15 +161,15 @@ export default function Landing() {
                 <p className="mt-2 text-ink-300">Every common interview topic, from arrays to system design.</p>
               </div>
               <Link to="/problems" className="flex items-center gap-1 text-sm font-medium text-brand hover:underline">
-                See all 26 topics <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                See all {Object.keys(stats.topics).length} topics <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
             <ul className="mt-8 grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
-              {TOPICS.map(([name, count]) => (
+              {TOPICS.map((name) => (
                 <li key={name} className="border-b border-ink-800">
-                  <Link to="/problems" className="flex items-center justify-between py-3.5 hover:text-brand">
+                  <Link to="/problems" className="flex items-center justify-between gap-3 py-3.5 hover:text-brand">
                     <span className="font-medium">{name}</span>
-                    <span className="text-sm text-ink-400">{count} problems</span>
+                    <span className="text-right text-sm text-ink-400">{topicNote(stats.topics[name])}</span>
                   </Link>
                 </li>
               ))}
