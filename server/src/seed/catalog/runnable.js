@@ -1,6 +1,7 @@
 // Test suites for catalogue problems. Each spec gives a function signature, inputs and a trusted
 // reference solution; expected outputs are computed from the reference when the catalogue is built,
 // so tests can never drift from the answer key. Inputs after `visible` are hidden from candidates.
+// `rules` (optional) completes the short catalogue statement: input format, edge cases, what to return.
 const snake = (name) => name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 // Deterministic pseudo-random numbers so large hidden inputs are identical on every build.
@@ -209,6 +210,68 @@ export const RUNNABLE = [
     ref: (n) => { let count = 0; const go = (row, cols, d1, d2) => { if (row === n) { count += 1; return; } for (let c = 0; c < n; c += 1) { const a = 1 << c; const b = 1 << (row + c); const d = 1 << (row - c + n); if (cols & a || d1 & b || d2 & d) continue; go(row + 1, cols | a, d1 | b, d2 | d); } }; go(0, 0, 0, 0); return count; },
     tests: [[4], [1], [2], [5], [6], [8]],
   },
+  // --- Batch 1. Inputs are our own. The last one is large enough to stop a slow solution. Each problem
+  // also has a Python, a C++, a wrong and a slow solution in server/test/solutions/batch1.js.
+  {
+    title: 'Max Consecutive Ones III', fn: 'longestOnes', params: ['nums', 'k'],
+    rules: 'nums holds only 0s and 1s. Return the length of the longest run. k can be 0.',
+    ref: (a, k) => { let l = 0; let zeros = 0; let best = 0; for (let r = 0; r < a.length; r += 1) { if (a[r] === 0) zeros += 1; while (zeros > k) { if (a[l] === 0) zeros -= 1; l += 1; } best = Math.max(best, r - l + 1); } return best; },
+    tests: [[[1, 0, 1, 1, 0, 1, 0, 0, 1], 1], [[0, 1, 1, 0, 0, 1, 1, 1, 0, 1], 2], [[1, 1, 0, 1, 1, 1], 0], [[0, 0, 0], 0], [[0, 0], 5], [[1], 1], [range(100000, (i) => (i % 10 === 3 ? 0 : 1)), 9000]],
+  },
+  {
+    title: 'Number of Substrings Containing All Three Characters', fn: 'numberOfSubstrings', params: ['s'],
+    rules: 's holds only the letters a, b and c. Each substring must contain every one of them at least once. Equal substrings at different positions count separately.',
+    ref: (s) => { const c = { a: 0, b: 0, c: 0 }; let l = 0; let total = 0; for (const x of s) { c[x] += 1; while (c.a && c.b && c.c) { c[s[l]] -= 1; l += 1; } total += l; } return total; },
+    tests: [['cabba'], ['aabbcc'], ['abab'], ['bca'], ['c'], ['ccbaacb'], [`${'ab'.repeat(50000)}c`]],
+  },
+  {
+    title: 'Meeting Rooms II', fn: 'minMeetingRooms', params: ['intervals'],
+    rules: 'Each interval is [start, end] with start < end, in any order. A meeting that starts exactly when another ends can use the same room. With no meetings, return 0.',
+    ref: (list) => { const starts = list.map((x) => x[0]).sort((a, b) => a - b); const ends = list.map((x) => x[1]).sort((a, b) => a - b); let done = 0; let best = 0; for (let i = 0; i < starts.length; i += 1) { while (ends[done] <= starts[i]) done += 1; best = Math.max(best, i + 1 - done); } return best; },
+    tests: [[[[1, 4], [3, 6], [5, 9], [2, 8]]], [[[9, 12], [4, 9], [12, 15]]], [[[2, 11], [3, 5], [5, 7], [6, 10]]], [[]], [[[6, 7]]], [[[1, 9], [1, 9], [1, 9], [9, 10]]], [range(60000, (i) => [i % 7, (i % 7) + 1 + (i % 3)])]],
+  },
+  {
+    title: 'Partition Labels', fn: 'partitionLabels', params: ['s'],
+    rules: 's holds lowercase letters. Return the lengths of the parts, from left to right.',
+    ref: (s) => { const last = {}; for (let i = 0; i < s.length; i += 1) last[s[i]] = i; const parts = []; let start = 0; let end = 0; for (let i = 0; i < s.length; i += 1) { end = Math.max(end, last[s[i]]); if (i === end) { parts.push(i - start + 1); start = i + 1; } } return parts; },
+    tests: [['mommapoppy'], ['xyz'], ['levelupnow'], ['q'], ['zzzz'], ['abcda'], [range(8, (b) => range(12500, (i) => 'abcdefghijklmnopqrstuvwx'[b * 3 + (i % 3)]).join('')).join('')]],
+  },
+  {
+    title: 'Merge Sort an Array', fn: 'mergeSort', params: ['nums'],
+    rules: 'Return the numbers in ascending order. The array may be empty and may hold negative numbers and duplicates.',
+    ref: (nums) => { let a = nums; const n = a.length; for (let w = 1; w < n; w *= 2) { const out = []; for (let lo = 0; lo < n; lo += 2 * w) { const mid = Math.min(lo + w, n); const hi = Math.min(lo + 2 * w, n); let i = lo; let j = mid; while (i < mid || j < hi) { if (j >= hi || (i < mid && a[i] <= a[j])) { out.push(a[i]); i += 1; } else { out.push(a[j]); j += 1; } } } a = out; } return a; },
+    tests: [[[14, 3, 27, 3, 8]], [[-6, 40, 0, -15, 9]], [[1, 2, 10, 21]], [[]], [[77]], [[5, 5, 5]], [range(80000, (i) => 9 - Math.floor(i / 8000))]],
+  },
+  {
+    title: 'Largest Perimeter Triangle', fn: 'largestPerimeter', params: ['nums'],
+    rules: 'Pick three different positions. Two sides together must be longer than the third. Return 0 if no triangle is possible.',
+    ref: (nums) => { const a = [...nums].sort((x, y) => y - x); for (let i = 0; i + 2 < a.length; i += 1) if (a[i + 1] + a[i + 2] > a[i]) return a[i] + a[i + 1] + a[i + 2]; return 0; },
+    tests: [[[4, 9, 7, 20, 8]], [[1, 3, 4]], [[6, 6, 6, 1]], [[5, 1, 2, 9, 30]], [[2, 3, 4]], [[11, 5, 5, 10, 100]], [randomInts(4000, 1, 100000, 41)]],
+  },
+  {
+    title: 'Assign Cookies', fn: 'findContentChildren', params: ['greed', 'sizes'],
+    rules: 'A child is content with one cookie whose size is at least their greed. Each cookie goes to at most one child. Return the number of content children.',
+    ref: (greed, sizes) => { const g = [...greed].sort((a, b) => a - b); const s = [...sizes].sort((a, b) => a - b); let child = 0; for (const size of s) if (child < g.length && g[child] <= size) child += 1; return child; },
+    tests: [[[4, 2, 7], [3, 8]], [[5, 1, 3], [1, 3, 5, 9]], [[6, 9], [2, 5]], [[3], []], [[], [4, 4]], [[2, 2, 2], [2, 1, 2]], [range(90000, (i) => 1 + ((i * 7) % 9)), range(90000, (i) => 1 + ((i * 5) % 8))]],
+  },
+  {
+    title: 'Candy', fn: 'candy', params: ['ratings'],
+    rules: 'The children stand in a line and each gets at least one candy. Neighbours with equal ratings may get different amounts. Return the total number of candies.',
+    ref: (r) => { const c = r.map(() => 1); for (let i = 1; i < r.length; i += 1) if (r[i] > r[i - 1]) c[i] = c[i - 1] + 1; for (let i = r.length - 2; i >= 0; i -= 1) if (r[i] > r[i + 1]) c[i] = Math.max(c[i], c[i + 1] + 1); return c.reduce((a, b) => a + b, 0); },
+    tests: [[[3, 5, 4, 2]], [[2, 6, 6, 1]], [[1, 4, 7, 9]], [[8]], [[5, 5, 5, 5]], [[9, 7, 4, 1, 3, 2]], [range(55000, (i) => 55000 - i)]],
+  },
+  {
+    title: 'Count Primes', fn: 'countPrimes', params: ['n'],
+    rules: 'Count the primes that are strictly less than n. n is at most 2,000,000.',
+    ref: (n) => { const composite = new Uint8Array(Math.max(n, 2)); let count = 0; for (let i = 2; i < n; i += 1) { if (composite[i]) continue; count += 1; for (let j = i * i; j < n; j += i) composite[j] = 1; } return count; },
+    tests: [[13], [30], [100], [2], [3], [5000], [2000000]],
+  },
+  {
+    title: 'Modular Exponentiation', fn: 'modPow', params: ['a', 'b', 'm'],
+    rules: 'a and b are from 0 to 2,000,000,000, and m is from 1 to 1,000,000. Anything to the power 0 is 1, before taking the remainder.',
+    ref: (a, b, m) => { let result = 1 % m; let base = a % m; let e = b; while (e > 0) { if (e % 2 === 1) result = (result * base) % m; base = (base * base) % m; e = Math.floor(e / 2); } return result; },
+    tests: [[3, 5, 7], [12, 2, 50], [7, 200, 13], [9, 0, 4], [6, 0, 1], [0, 8, 5], [123456789, 2000000000, 999983]],
+  },
 ];
 
 // C++ signatures: [return type, ...parameter types], in the same order as `params`.
@@ -252,6 +315,16 @@ const CPP = {
   'Koko Eating Bananas': ['int', V, 'int'],
   'Longest Repeating Character Replacement': ['int', S, 'int'],
   'N-Queens II': ['int', 'int'],
+  'Max Consecutive Ones III': ['int', V, 'int'],
+  'Number of Substrings Containing All Three Characters': ['int', S],
+  'Meeting Rooms II': ['int', 'vector<vector<int>>&'],
+  'Partition Labels': ['vector<int>', S],
+  'Merge Sort an Array': ['vector<int>', V],
+  'Largest Perimeter Triangle': ['int', V],
+  'Assign Cookies': ['int', V, V],
+  Candy: ['int', V],
+  'Count Primes': ['int', 'int'],
+  'Modular Exponentiation': ['int', 'int', 'int', 'int'],
 };
 
 /** C++ fields for a function: name, typed signature and starter code. */

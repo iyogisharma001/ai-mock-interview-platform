@@ -23,11 +23,11 @@ Without a key the platform runs a rule-based interviewer so everything works off
 
 ## Problem catalogue
 
-1,137 problems across 26 topics: 42 with automatic tests, and 1,095 more to talk through. They are synced into MongoDB on every server start.
+1,137 problems across 26 topics: 52 with automatic tests, and 1,085 more to talk through. They are synced into MongoDB on every server start.
 
 - **Striver's SDE Sheet**: 186 problems, grouped by the sheet's days. Pick the sheet chip on the home page.
 - **Hints**: every problem has ordered hints, gentle first. A candidate reveals them one at a time during an interview; each one is counted and shown in the report, and the interviewer is told so it can build on it.
-- **Graded problems**: 42 have a test suite with hidden cases. For 37 of them the expected outputs are computed from a reference solution in `server/src/seed/catalog/runnable.js`, so tests cannot drift from the answer key.
+- **Graded problems**: 52 have a test suite with hidden cases. For 47 of them the expected outputs are computed from a reference solution in `server/src/seed/catalog/runnable.js`, so tests cannot drift from the answer key.
 - **Everything else** is labelled "Discussion only" and has no test suite. Run executes the file as a script, the candidate supplies their own inputs, and the interviewer judges correctness.
 
 Statements in the catalogue are short original summaries, as an interviewer would state them, not copies of any site's wording. Some entries are deliberate variants of one problem solved a different way (for example with a heap instead of a deque).
@@ -38,7 +38,7 @@ To add problems, append a line to a file in `server/src/seed/catalog/`:
 Title | E/M/H | statement | hint one ;; hint two | target time | target space
 ```
 
-To give one a test suite, add a spec (signature, inputs, reference solution, C++ types) to `runnable.js`.
+To give one a test suite, add a spec (signature, rules, inputs, reference solution, C++ types) to `runnable.js`, and its Python, C++, wrong and slow solutions to `server/test/solutions/`. Then run `npm --prefix server run test:solutions`, the same with `-- --slow`, and `npm --prefix server run catalogue:export`.
 
 ## Languages
 
