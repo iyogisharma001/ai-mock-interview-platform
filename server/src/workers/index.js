@@ -5,8 +5,8 @@ import { Interview } from '../models/Interview.js';
 import { Problem } from '../models/Problem.js';
 import { Report } from '../models/Report.js';
 import { QUEUES } from '../queues/index.js';
-import { generateReport } from '../services/aiAgent.js';
 import { lastRunOf } from '../services/interviewerScript.js';
+import { generateReport } from '../services/reportWriter.js';
 import { runInSandbox } from '../services/sandboxEngine.js';
 import { log } from '../utils/logger.js';
 

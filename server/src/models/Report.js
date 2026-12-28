@@ -12,7 +12,7 @@ const reportSchema = new Schema(
     scores: {
       correctness: score,
       complexity: score,
-      communication: score,
+      communication: { ...score, required: false }, // null: not enough evidence, or no AI to judge it
       codeQuality: score,
       problemSolving: score,
     },
@@ -34,6 +34,7 @@ const reportSchema = new Schema(
       interruptions: Number,
       hintsUsed: Number,
       candidateTurns: Number,
+      candidateWords: Number, // missing on older reports
     },
   },
   { timestamps: true },
