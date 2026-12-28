@@ -5,6 +5,8 @@ import { SiteHeader, toast, useTitle } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { recordResult } from '../lib/history.js';
 import { progressMessage, waitedMs } from '../lib/reportProgress.js';
+import { builtInNote, missingReason, SCORE_LABELS, scoredKeys, verdictNote } from '../lib/scores.js';
+import { testsPassed } from '../lib/testsPassed.js';
 
 const VERDICT = {
   strong_hire: { label: 'Strong hire', tone: 'text-signal' },
@@ -12,14 +14,6 @@ const VERDICT = {
   lean_hire: { label: 'Lean hire', tone: 'text-note' },
   lean_no_hire: { label: 'Lean no hire', tone: 'text-alarm' },
   no_hire: { label: 'No hire', tone: 'text-fail' },
-};
-
-const SCORE_LABELS = {
-  correctness: 'Correctness',
-  complexity: 'Efficiency',
-  communication: 'Communication',
-  codeQuality: 'Code quality',
-  problemSolving: 'Problem solving',
 };
 
 const RUN_LABEL = {
@@ -36,7 +30,7 @@ const RUN_LABEL = {
 // ---- Radar chart -------------------------------------------------------------------------
 
 function ScoreRadar({ scores }) {
-  const keys = Object.keys(SCORE_LABELS);
+  const keys = scoredKeys(scores); // one corner for each score that was given
   const size = 260;
   const centre = size / 2;
   const radius = 88;
@@ -133,7 +127,15 @@ function Timeline({ interview }) {
 
 // ---- Page --------------------------------------------------------------------------------
 
-function ScoreBar({ label, value }) {
+function ScoreBar({ label, value, missing }) {
+  if (typeof value !== 'number') {
+    return (
+      <div className="grid grid-cols-[7.5rem_1fr] items-center gap-3 text-sm">
+        <span className="text-ink-300">{label}</span>
+        <span className="text-ink-400">{missing}</span>
+      </div>
+    );
+  }
   const tone = value >= 7 ? 'bg-signal' : value >= 5 ? 'bg-note' : 'bg-alarm';
   return (
     <div className="grid grid-cols-[7.5rem_1fr_1.5rem] items-center gap-3 text-sm">
@@ -265,13 +267,16 @@ export default function Report() {
       <header className="mt-8 border-b border-ink-800 pb-8">
         <p className="text-sm text-ink-400">{[interview?.candidateName, interview?.problem?.title, date].filter(Boolean).join(' · ')}</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <h1 className={`text-4xl font-semibold tracking-tight ${verdict.tone}`}>{verdict.label}</h1>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className={`text-4xl font-semibold tracking-tight ${verdict.tone}`}>{verdict.label}</h1>
+            {verdictNote(r.scores) && <span className="text-sm text-ink-300">{verdictNote(r.scores)}</span>}
+          </div>
           <div className="font-mono text-4xl font-semibold tabular-nums">{r.overall.toFixed(1)}<span className="text-lg text-ink-400">/10</span></div>
         </div>
         <p className="mt-5 leading-relaxed text-ink-100">{r.summary}</p>
         {r.generatedBy === 'heuristic' && (
           <p className="mt-3 rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-xs text-ink-300">
-            {r.notice || 'Generated from static heuristics only, because no AI model was available for this session.'}
+            {r.notice || builtInNote}
           </p>
         )}
       </header>
@@ -279,7 +284,8 @@ export default function Report() {
       <section className="grid items-center gap-8 border-b border-ink-800 py-8 md:grid-cols-[22rem_1fr]">
         <div className="flex justify-center"><ScoreRadar scores={r.scores} /></div>
         <div className="space-y-3">
-          {Object.entries(SCORE_LABELS).map(([key, label]) => <ScoreBar key={key} label={label} value={r.scores[key]} />)}
+          {Object.entries(SCORE_LABELS).map(([key, label]) => <ScoreBar key={key} label={label} value={r.scores[key]} missing={missingReason(r).label} />)}
+          {typeof r.scores.communication !== 'number' && <p className="pt-1 text-xs leading-relaxed text-ink-400">{missingReason(r).why}</p>}
         </div>
       </section>
 
@@ -287,7 +293,7 @@ export default function Report() {
         {[
           ['Your time', r.timeComplexity],
           ['Your space', r.spaceComplexity],
-          ['Tests passed', r.metrics?.totalTests ? `${r.metrics.bestPassed}/${r.metrics.totalTests}` : 'n/a'],
+          testsPassed(r.metrics),
           ['Interruptions', r.metrics?.interruptions ?? 0],
           ['Hints used', r.metrics?.hintsUsed ?? 0],
           ['Duration', `${minutes} min`],

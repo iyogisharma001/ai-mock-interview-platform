@@ -3,6 +3,7 @@
 // the catalogue already knows (tests, hints, targets) is looked up here instead of being believed.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { REPORT_FAILURES, withResults } from '../server/src/services/interviewerScript.js';
 
 const LANGUAGES = ['python', 'javascript', 'cpp', 'markdown'];
 const RUN_STATUSES = ['accepted', 'completed', 'wrong_answer', 'runtime_error', 'compile_error', 'timeout', 'memory_limit', 'unavailable'];
@@ -73,37 +74,30 @@ function newest(items, maxChars, size) {
   return items.slice(from);
 }
 
-const preview = (value) => {
-  const json = JSON.stringify(value) ?? 'undefined';
-  return json.length > 300 ? `${json.slice(0, 300)}…` : json;
-};
-
 /** Rebuild a run result. Test inputs and expected values come from the catalogue, never the request. */
-function runResult(raw, problem) {
+function runResult(raw, problem, maxFailures = 2) {
   if (!isObject(raw)) throw new BadRequest('result is missing');
   const tests = problem.testCases || [];
   const scratch = raw.mode === 'scratch';
-  const failures = (Array.isArray(raw.failures) ? raw.failures.slice(0, 2) : []).filter((f) => isObject(f) && tests[f.index] && !tests[f.index].hidden);
-  return {
+  const failures = (Array.isArray(raw.failures) ? raw.failures.slice(0, maxFailures) : []).filter(isObject);
+  return withResults({
     mode: scratch ? 'scratch' : 'tests',
     status: oneOf(raw.status, RUN_STATUSES, 'run status'),
     passed: count(raw.passed, tests.length),
-    total: tests.length,
     durationMs: count(raw.durationMs, 600_000),
     timedOut: raw.timedOut === true,
     error: optionalText(raw.error, 600, 'error'),
     stderr: optionalText(raw.stderr, LIMITS.outputChars, 'stderr'),
     stdoutTail: optionalText(raw.stdoutTail, LIMITS.outputChars, 'stdoutTail'),
     limits: { timeoutMs: 5000 },
-    results: [
-      ...failures.map((f) => ({
-        index: f.index, passed: false, hidden: false, input: preview(tests[f.index].input), expected: preview(tests[f.index].expected),
-        actual: f.actual === undefined || f.actual === null ? undefined : text(f.actual, 301, 'actual'),
-        status: optionalText(f.status, 20, 'status'), error: optionalText(f.error, 600, 'error'),
-      })),
-      ...Array.from({ length: count(raw.hiddenFails, tests.filter((t) => t.hidden).length) }, () => ({ passed: false, hidden: true })),
-    ],
-  };
+    failures: failures.map((f) => ({
+      index: f.index,
+      actual: f.actual === undefined || f.actual === null ? undefined : text(f.actual, 301, 'actual'),
+      status: optionalText(f.status, 20, 'status'),
+      error: optionalText(f.error, 600, 'error'),
+    })),
+    hiddenFails: count(raw.hiddenFails, tests.filter((t) => t.hidden).length),
+  }, problem);
 }
 
 const TURNS = {
@@ -173,6 +167,8 @@ export function reportRequest(body) {
         if (!isObject(r)) throw new BadRequest('bad run entry');
         return { status: oneOf(r.status, RUN_STATUSES, 'run status'), passed: count(r.passed, problem.testCases.length), total: problem.testCases.length, durationMs: count(r.durationMs, 600_000) };
       }),
+      // Missing when nothing ran, or when the interview was saved by an older version of the site.
+      lastRun: raw.lastRun ? { ...runResult(raw.lastRun, problem, REPORT_FAILURES), codeHash: text(raw.lastRun.codeHash, 20, 'codeHash') } : null,
       interruptions: count(raw.interruptions, 1000),
       hintsUsed: count(raw.hintsUsed, problem.hints.length),
     },

@@ -26,6 +26,25 @@ const runSchema = new Schema(
   { _id: false },
 );
 
+// The last run that really executed, for the report (lastRunOf in interviewerScript.js). Test inputs
+// and expected values are not copied here: they are looked up in the problem.
+const lastRunSchema = new Schema(
+  {
+    mode: String,
+    status: String,
+    passed: Number,
+    durationMs: Number,
+    timedOut: Boolean,
+    error: String,
+    stderr: String,
+    failures: { type: [{ _id: false, index: Number, actual: String, status: String, error: String }], default: [] },
+    hiddenFails: Number,
+    codeHash: String, // of the code that was tested
+    at: Date, // when Run was pressed
+  },
+  { _id: false },
+);
+
 const interviewSchema = new Schema(
   {
     candidateName: { type: String, required: true, trim: true, minlength: 1, maxlength: 80 },
@@ -37,6 +56,7 @@ const interviewSchema = new Schema(
     finalCode: { type: String, default: '', maxlength: 100_000 },
     transcript: { type: [transcriptSchema], default: [] },
     runs: { type: [runSchema], default: [] },
+    lastRun: lastRunSchema, // missing on interviews saved before it existed
     interruptions: { type: Number, default: 0 },
     hintsUsed: { type: Number, default: 0 },
     reportStatus: { type: String, enum: ['none', 'queued', 'ready', 'failed'], default: 'none' },

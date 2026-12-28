@@ -165,6 +165,30 @@ test('report builds its prompt from the interview, with the transcript kept as e
   assert.match(lastWords(), /"durationSec":1800/);
 });
 
+test('the last run in a report takes test data from the catalogue and compares the code itself', async () => {
+  const { codeHash } = await import('../src/services/interviewerScript.js');
+  answer = '{}';
+  const lastRun = {
+    mode: 'tests', status: 'wrong_answer', passed: 2, durationMs: 4, hiddenFails: 99, codeHash: codeHash(slowCode), codeChanged: true, stderr: 'PRINTED',
+    failures: [{ index: 0, status: 'failed', actual: '[9,9]', input: 'FORGED', expected: 'FORGED' }, { index: 3, status: 'failed', actual: 'HIDDEN' }, { index: 'map', status: 'failed', actual: 'ODD' }],
+  };
+  await call(handler, 'POST', report({ lastRun }));
+  assert.match(lastWords(), /- test 1: input \[\[2,7,11,15\],9\], expected \[0,1\], got \[9,9\]/);
+  assert.match(lastWords(), /Hidden tests that did not pass: 2\./, 'never more than there are');
+  assert.match(lastWords(), /This run tested the final code/);
+  assert.doesNotMatch(lastWords(), /FORGED|HIDDEN|ODD|PRINTED/);
+  gemini.length = 0;
+  await call(handler, 'POST', report({ lastRun, finalCode: `${slowCode}    return []\n` }));
+  assert.match(lastWords(), /may be out of date/);
+});
+
+test('reports from an older version of the site have no last run and still work', async () => {
+  answer = '{"verdict":"hire"}';
+  assert.equal((await call(handler, 'POST', report())).statusCode, 200);
+  assert.match(lastWords(), /Which tests failed was not recorded/);
+  assert.equal((await call(handler, 'POST', report({ lastRun: 'x' }))).statusCode, 400);
+});
+
 test('limits: a refusal says why and never reaches the model', async () => {
   const cookie = await freshCookie();
   const reasons = { 1: /quickly/, 2: /You have used today's/, 3: /too many requests from your network/, 4: /Your network has used/, 5: /reached its limit for today/ };

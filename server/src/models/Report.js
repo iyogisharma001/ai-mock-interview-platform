@@ -12,7 +12,7 @@ const reportSchema = new Schema(
     scores: {
       correctness: score,
       complexity: score,
-      communication: score,
+      communication: { ...score, required: false }, // null: not enough evidence, or no AI to judge it
       codeQuality: score,
       problemSolving: score,
     },
@@ -28,10 +28,13 @@ const reportSchema = new Schema(
       durationSec: Number,
       runs: Number,
       bestPassed: Number,
+      lastPassed: Number, // null: the tests never ran. Missing on older reports
+      codeChanged: Boolean, // after the last run. null: unknown
       totalTests: Number,
       interruptions: Number,
       hintsUsed: Number,
       candidateTurns: Number,
+      candidateWords: Number, // missing on older reports
     },
   },
   { timestamps: true },
