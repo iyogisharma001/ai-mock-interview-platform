@@ -47,6 +47,9 @@ jobs:
           - name: Test suites
             script: test:suites
             images: node:18-alpine
+          - name: Solutions in every language
+            script: test:solutions
+            images: python:3.10-slim node:18-alpine gcc:13
           - name: C++ harnesses (1/3)
             script: test:cpp
             images: gcc:13

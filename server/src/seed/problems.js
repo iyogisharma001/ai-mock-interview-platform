@@ -268,7 +268,7 @@ export function buildProblems() {
     const fn = runnable.functionName.javascript;
     const examples = runnable.testCases.filter((t) => !t.hidden)
       .map((t) => `  ${fn}(${t.input.map((a) => JSON.stringify(a)).join(', ')})  ->  ${JSON.stringify(t.expected)}`);
-    const statement = base.description.split('\n\n')[0];
+    const statement = [base.description.split('\n\n')[0], spec.rules].filter(Boolean).join('\n\n');
     Object.assign(base, runnable, { description: `${statement}\n\nExamples\n${examples.join('\n')}` });
   }
 
