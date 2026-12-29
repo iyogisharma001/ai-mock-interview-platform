@@ -272,6 +272,98 @@ export const RUNNABLE = [
     ref: (a, b, m) => { let result = 1 % m; let base = a % m; let e = b; while (e > 0) { if (e % 2 === 1) result = (result * base) % m; base = (base * base) % m; e = Math.floor(e / 2); } return result; },
     tests: [[3, 5, 7], [12, 2, 50], [7, 200, 13], [9, 0, 4], [6, 0, 1], [0, 8, 5], [123456789, 2000000000, 999983]],
   },
+  // --- Batch 2. As batch 1, with solutions in server/test/solutions/batch2.js. Where a problem can have
+  // several right answers, every input here has exactly one (solutions.test.js lists them all to check).
+  {
+    title: 'Best Time to Buy and Sell Stock II', fn: 'maxProfit', params: ['prices'],
+    rules: 'prices[i] is the price on day i. You may sell and buy again on the same day. Return 0 if no profit is possible.',
+    ref: (p) => { let total = 0; for (let i = 1; i < p.length; i += 1) total += Math.max(0, p[i] - p[i - 1]); return total; },
+    tests: [[[4, 9, 2, 6, 3, 8]], [[2, 5, 11]], [[12, 7, 3]], [[6]], [[3, 3, 3]], [[8, 1, 1, 5, 4, 4, 10]], [randomInts(100000, 0, 9, 51)]],
+  },
+  {
+    title: 'Gas Station', fn: 'canCompleteCircuit', params: ['gas', 'cost'],
+    rules: 'gas[i] is the fuel you collect at station i, and cost[i] is the fuel needed to drive from station i to the next one. After the last station comes the first. You start with an empty tank. Return the index of the starting station, or -1. No test has more than one possible starting station.',
+    ref: (gas, cost) => { let start = 0; let tank = 0; let total = 0; for (let i = 0; i < gas.length; i += 1) { tank += gas[i] - cost[i]; total += gas[i] - cost[i]; if (tank < 0) { tank = 0; start = i + 1; } } return total < 0 ? -1 : start; },
+    tests: [[[3, 1, 6, 2], [4, 4, 1, 3]], [[2, 5, 1], [3, 4, 2]], [[4, 0, 9, 1], [2, 6, 3, 1]], [[5], [4]], [[3], [8]], [[1, 9, 0, 0, 2], [3, 1, 3, 3, 1]], [range(80000, () => 2), range(80000, (i) => (i === 79998 ? 80001 : 1))]],
+  },
+  {
+    title: 'First Missing Positive', fn: 'firstMissingPositive', params: ['nums'],
+    rules: 'The array can hold negative numbers, zeros and duplicates, in any order. Positive means 1 or more.',
+    ref: (a) => { const seen = new Uint8Array(a.length + 2); for (const x of a) if (x > 0 && x <= a.length) seen[x] = 1; let i = 1; while (seen[i]) i += 1; return i; },
+    tests: [[[2, 1, 6, 1, 3]], [[5, -2, 9]], [[4, 2, 1, 3]], [[1]], [[0, -4]], [[2, 2, 2]], [range(120000, () => 0).concat(range(25000, (i) => 25000 - i))]],
+  },
+  {
+    title: "Pascal's Triangle", fn: 'generate', params: ['numRows'],
+    rules: 'The first row is [1]. Every other row starts and ends with 1, and each number between is the sum of the two above it. numRows is from 1 to 34.',
+    ref: (n) => { const rows = [[1]]; while (rows.length < n) { const last = rows[rows.length - 1]; rows.push([1, ...last.slice(1).map((x, i) => x + last[i]), 1]); } return rows; },
+    tests: [[4], [2], [6], [1], [3], [12], [34]],
+  },
+  {
+    title: 'Minimum Size Subarray Sum', fn: 'minSubArrayLen', params: ['target', 'nums'],
+    rules: 'Return the length of the shortest run of neighbouring numbers whose sum is at least target, or 0 if there is none.',
+    ref: (target, a) => { let l = 0; let sum = 0; let best = Infinity; for (let r = 0; r < a.length; r += 1) { sum += a[r]; while (sum >= target) { best = Math.min(best, r - l + 1); sum -= a[l]; l += 1; } } return best === Infinity ? 0 : best; },
+    tests: [[10, [4, 1, 5, 3, 6, 2]], [6, [1, 2, 9, 1]], [20, [3, 4, 5]], [5, [5]], [12, [2, 4, 6]], [3, [1, 1, 1, 1]], [156000, range(150000, (i) => (i % 10 === 3 ? 2 : 1))]],
+  },
+  {
+    title: 'Permutation in String', fn: 'checkInclusion', params: ['s1', 's2'],
+    rules: 'Return true if some run of neighbouring letters in s2 uses exactly the letters of s1, each the same number of times, in any order. Both strings hold lowercase letters, and s1 is not empty.',
+    ref: (p, s) => { const need = {}; for (const c of p) need[c] = (need[c] || 0) + 1; let missing = p.length; for (let i = 0; i < s.length; i += 1) { if (need[s[i]] > 0) missing -= 1; need[s[i]] = (need[s[i]] || 0) - 1; if (i >= p.length) { const out = s[i - p.length]; need[out] += 1; if (need[out] > 0) missing += 1; } if (missing === 0) return true; } return false; },
+    tests: [['tac', 'xxcatyy'], ['noon', 'nnonn'], ['odd', 'dodge'], ['z', 'z'], ['long', 'log'], ['aab', 'abbaba'], [`${'a'.repeat(33750)}${'b'.repeat(33750)}`, `${'aab'.repeat(38000)}${'b'.repeat(21600)}`]],
+  },
+  {
+    title: 'Find All Anagrams in a String', fn: 'findAnagrams', params: ['s', 'p'], compare: 'sorted',
+    rules: 'An anagram uses exactly the letters of p, each the same number of times. Matches may overlap. Return the start indices in any order. Both strings hold lowercase letters, and p is not empty.',
+    ref: (s, p) => { const need = {}; for (const c of p) need[c] = (need[c] || 0) + 1; let missing = p.length; const found = []; for (let i = 0; i < s.length; i += 1) { if (need[s[i]] > 0) missing -= 1; need[s[i]] = (need[s[i]] || 0) - 1; if (i >= p.length) { const out = s[i - p.length]; need[out] += 1; if (need[out] > 0) missing += 1; } if (missing === 0) found.push(i - p.length + 1); } return found; },
+    tests: [['stopspot', 'post'], ['eeee', 'ee'], ['planet', 'zoo'], ['k', 'k'], ['ab', 'abc'], ['noonono', 'noo'], [`${'aab'.repeat(38000)}${'b'.repeat(21600)}`, `${'a'.repeat(33750)}${'b'.repeat(33750)}`]],
+  },
+  {
+    title: 'Minimum Window Substring', fn: 'minWindow', params: ['s', 't'],
+    rules: 'If a letter appears twice in t, the window needs it twice. Capital and small letters are different. Return an empty string if there is no such window. No test has two different shortest windows.',
+    ref: (s, t) => { const need = {}; for (const c of t) need[c] = (need[c] || 0) + 1; let missing = t.length; let l = 0; let from = 0; let size = Infinity; for (let r = 0; r < s.length; r += 1) { if (need[s[r]] > 0) missing -= 1; need[s[r]] = (need[s[r]] || 0) - 1; while (missing === 0) { if (r - l + 1 < size) { size = r - l + 1; from = l; } need[s[l]] += 1; if (need[s[l]] > 0) missing += 1; l += 1; } } return size === Infinity ? '' : s.slice(from, from + size); },
+    tests: [['xaybzcab', 'abc'], ['paperplane', 'ppl'], ['hello', 'lol'], ['a', 'b'], ['Qq', 'q'], ['go', 'gogo'], [`${'ab'.repeat(50000)}c`, 'cab']],
+  },
+  {
+    title: 'Sliding Window Maximum', fn: 'maxSlidingWindow', params: ['nums', 'k'],
+    rules: 'The window moves one position at a time from left to right. Return one maximum for each position. k is from 1 to the length of nums.',
+    ref: (a, k) => { const n = a.length; const left = [...a]; const right = [...a]; for (let i = 1; i < n; i += 1) if (i % k) left[i] = Math.max(left[i], left[i - 1]); for (let i = n - 2; i >= 0; i -= 1) if ((i + 1) % k) right[i] = Math.max(right[i], right[i + 1]); const out = []; for (let i = 0; i + k <= n; i += 1) out.push(Math.max(right[i], left[i + k - 1])); return out; },
+    tests: [[[4, 2, 7, 1, 1, 3], 2], [[9, 5, 6, 2, 8], 3], [[-3, -8, -1], 1], [[6], 1], [[2, 9, 4], 3], [[7, 7, 5, 5, 5], 2], [range(170000, (i) => (i * 7) % 10), 85000]],
+  },
+  {
+    title: 'Longest Common Prefix', fn: 'longestCommonPrefix', params: ['strs'],
+    rules: 'The list has at least one string, and a string may be empty. Return an empty string if there is no shared prefix.',
+    ref: (list) => { let n = 0; while (n < list[0].length && list.every((s) => s[n] === list[0][n])) n += 1; return list[0].slice(0, n); },
+    tests: [[['stone', 'storm', 'stop']], [['tree', 'trap', 'tree']], [['sun', 'moon']], [['alone']], [['', 'abc']], [['car', 'carpet', 'cart']], [range(2000, (i) => `${'interview'.repeat(5)}${i}`)]],
+  },
+  {
+    title: 'Roman to Integer', fn: 'romanToInt', params: ['s'],
+    rules: 'I, V, X, L, C, D and M are 1, 5, 10, 50, 100, 500 and 1000. A smaller symbol before a larger one is subtracted: IV is 4 and CM is 900. The numeral is valid and from 1 to 3999.',
+    ref: (s) => { const value = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 }; let total = 0; let last = 0; for (let i = s.length - 1; i >= 0; i -= 1) { const v = value[s[i]]; total += v < last ? -v : v; last = Math.max(last, v); } return total; },
+    tests: [['XXVII'], ['XCIV'], ['CDXLVI'], ['I'], ['IX'], ['MMMCMXCIX'], ['MMMDCCCLXXXVIII']],
+  },
+  {
+    title: 'Longest Palindromic Substring', fn: 'longestPalindrome', params: ['s'],
+    rules: 'A palindrome reads the same in both directions. No test has two different longest palindromes.',
+    ref: (s) => { let from = 0; let size = 0; for (let mid = 0; mid < s.length; mid += 1) for (const odd of [0, 1]) { let l = mid; let r = mid + odd; while (l >= 0 && r < s.length && s[l] === s[r]) { l -= 1; r += 1; } if (r - l - 1 > size) { size = r - l - 1; from = l + 1; } } return s.slice(from, from + size); },
+    tests: [['xlevelz'], ['mnoonp'], ['banana'], ['t'], ['cccc'], ['abacabadd'], [`${'a'.repeat(1100)}b${'a'.repeat(180)}`]],
+  },
+  {
+    title: 'Search Insert Position', fn: 'searchInsert', params: ['nums', 'target'],
+    rules: 'nums is in ascending order, has at least one number and has no duplicates.',
+    ref: (a, x) => { let lo = 0; let hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < x) lo = m + 1; else hi = m; } return lo; },
+    tests: [[[2, 4, 9, 12], 9], [[2, 4, 9, 12], 5], [[2, 4, 9, 12], 20], [[7], 3], [[7], 7], [[-9, -3, 0], -5], [range(15000, (i) => i * 3), 40000]],
+  },
+  {
+    title: 'Find First and Last Position of Element in Sorted Array', fn: 'searchRange', params: ['nums', 'target'],
+    rules: 'nums is in ascending order, may have duplicates and may be empty. Return [first, last], or [-1, -1] if the target is not there.',
+    ref: (a, x) => { const find = (v) => { let lo = 0; let hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; }; const first = find(x); return a[first] === x ? [first, find(x + 1) - 1] : [-1, -1]; },
+    tests: [[[1, 4, 4, 4, 9], 4], [[2, 3, 6, 8], 6], [[2, 3, 6, 8], 5], [[], 1], [[5, 5], 5], [[1, 2, 2], 2], [range(30000, (i) => Math.floor(i / 6000)), 3]],
+  },
+  {
+    title: 'Search a 2D Matrix', fn: 'searchMatrix', params: ['matrix', 'target'],
+    rules: 'The matrix has at least one row and one column. Return true or false.',
+    ref: (m, x) => { const w = m[0].length; let lo = 0; let hi = m.length * w - 1; while (lo <= hi) { const mid = (lo + hi) >> 1; const v = m[Math.floor(mid / w)][mid % w]; if (v === x) return true; if (v < x) lo = mid + 1; else hi = mid - 1; } return false; },
+    tests: [[[[2, 5, 8], [11, 14, 19], [23, 30, 42]], 14], [[[2, 5, 8], [11, 14, 19], [23, 30, 42]], 20], [[[4, 6], [9, 12]], 9], [[[3]], 3], [[[3]], 1], [[[1, 2, 6]], 6], [range(150, (r) => range(100, (c) => (r * 100 + c) * 2)), 29997]],
+  },
 ];
 
 // C++ signatures: [return type, ...parameter types], in the same order as `params`.
@@ -325,6 +417,21 @@ const CPP = {
   Candy: ['int', V],
   'Count Primes': ['int', 'int'],
   'Modular Exponentiation': ['int', 'int', 'int', 'int'],
+  'Best Time to Buy and Sell Stock II': ['int', V],
+  'Gas Station': ['int', V, V],
+  'First Missing Positive': ['int', V],
+  "Pascal's Triangle": ['vector<vector<int>>', 'int'],
+  'Minimum Size Subarray Sum': ['int', 'int', V],
+  'Permutation in String': ['bool', S, S],
+  'Find All Anagrams in a String': ['vector<int>', S, S],
+  'Minimum Window Substring': [S, S, S],
+  'Sliding Window Maximum': ['vector<int>', V, 'int'],
+  'Longest Common Prefix': [S, 'vector<string>&'],
+  'Roman to Integer': ['int', S],
+  'Longest Palindromic Substring': [S, S],
+  'Search Insert Position': ['int', V, 'int'],
+  'Find First and Last Position of Element in Sorted Array': ['vector<int>', V, 'int'],
+  'Search a 2D Matrix': ['bool', 'vector<vector<int>>&', 'int'],
 };
 
 /** C++ fields for a function: name, typed signature and starter code. */
