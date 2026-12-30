@@ -1,8 +1,8 @@
 {
   "total": 1137,
-  "withTests": 67,
-  "withoutTests": 1070,
-  "withLargeInput": 37,
+  "withTests": 82,
+  "withoutTests": 1055,
+  "withLargeInput": 43,
   "striverSde": 186,
   "topics": {
     "Arrays": {
@@ -27,23 +27,23 @@
     },
     "Backtracking": {
       "total": 42,
-      "withTests": 1
+      "withTests": 2
     },
     "Binary Search": {
       "total": 53,
-      "withTests": 6
+      "withTests": 7
     },
     "Heap": {
       "total": 42,
-      "withTests": 2
+      "withTests": 3
     },
     "Stack": {
       "total": 47,
-      "withTests": 4
+      "withTests": 7
     },
     "Strings": {
       "total": 95,
-      "withTests": 9
+      "withTests": 10
     },
     "Trees": {
       "total": 92,
@@ -55,11 +55,11 @@
     },
     "Graphs": {
       "total": 83,
-      "withTests": 1
+      "withTests": 2
     },
     "Dynamic Programming": {
       "total": 116,
-      "withTests": 11
+      "withTests": 15
     },
     "Trie": {
       "total": 22,
@@ -67,7 +67,7 @@
     },
     "Matrix": {
       "total": 26,
-      "withTests": 1
+      "withTests": 2
     },
     "Prefix Sum": {
       "total": 15,
@@ -75,7 +75,7 @@
     },
     "Intervals": {
       "total": 14,
-      "withTests": 2
+      "withTests": 4
     },
     "Sliding Window": {
       "total": 25,

@@ -364,6 +364,98 @@ export const RUNNABLE = [
     ref: (m, x) => { const w = m[0].length; let lo = 0; let hi = m.length * w - 1; while (lo <= hi) { const mid = (lo + hi) >> 1; const v = m[Math.floor(mid / w)][mid % w]; if (v === x) return true; if (v < x) lo = mid + 1; else hi = mid - 1; } return false; },
     tests: [[[[2, 5, 8], [11, 14, 19], [23, 30, 42]], 14], [[[2, 5, 8], [11, 14, 19], [23, 30, 42]], 20], [[[4, 6], [9, 12]], 9], [[[3]], 3], [[[3]], 1], [[[1, 2, 6]], 6], [range(150, (r) => range(100, (c) => (r * 100 + c) * 2)), 29997]],
   },
+  // --- Batch 3, with solutions in server/test/solutions/batch3.js. Where recursion is a normal answer the
+  // inputs stay shallow (Python stops at about 1,000 nested calls) but have far too many paths to try them all.
+  {
+    title: 'Median of Two Sorted Arrays', fn: 'findMedianSortedArrays', params: ['nums1', 'nums2'],
+    rules: 'The median is the middle number when all the numbers are in order. With an even count it is the average of the two middle numbers, so it can end in .5: the median of 2 and 5 is 3.5. One array may be empty, but not both. Numbers are from -1,000,000 to 1,000,000.',
+    ref: (a, b) => { const [x, y] = a.length <= b.length ? [a, b] : [b, a]; const n = x.length + y.length; const half = (n + 1) >> 1; let lo = 0; let hi = x.length; while (lo < hi) { const i = (lo + hi) >> 1; if (x[i] < y[half - i - 1]) lo = i + 1; else hi = i; } const j = half - lo; const left = Math.max(lo ? x[lo - 1] : -Infinity, j ? y[j - 1] : -Infinity); if (n % 2) return left; return (left + Math.min(lo < x.length ? x[lo] : Infinity, j < y.length ? y[j] : Infinity)) / 2; },
+    tests: [[[2, 9], [4]], [[1, 6], [3, 8, 11, 20]], [[5, 7], [1, 2]], [[], [4]], [[-3], [-2]], [[], [-7, 0]], [[1, 1, 1], [1, 1]], [range(8000, (i) => i * 3), range(5000, (i) => i * 2 + 9001)]],
+  },
+  {
+    title: 'Evaluate Reverse Polish Notation', fn: 'evalRpn', params: ['tokens'],
+    rules: 'In postfix notation the operator comes after its two values: ["8", "3", "-"] means 8 - 3. The operators are +, -, * and /. Division drops the decimal part, also for negative numbers: -7 / 2 is -3, not -4. (In Python, // rounds down and gives -4, so it is not the same.) The expression is valid, never divides by zero, and every value fits in a 32-bit integer.',
+    ref: (tokens) => { const st = []; for (const t of tokens) { if (!['+', '-', '*', '/'].includes(t)) { st.push(Number(t)); continue; } const b = st.pop(); const a = st.pop(); st.push(t === '+' ? a + b : t === '-' ? a - b : t === '*' ? a * b : Math.trunc(a / b) + 0); } return st[0]; },
+    tests: [[['8', '3', '-', '4', '*']], [['-7', '2', '/']], [['5', '9', '3', '/', '+', '2', '*']], [['42']], [['7', '-2', '/']], [['1', '-4', '/', '3', '+']], [['-9', '-4', '/', '-6', '*']], [(() => { let parts = range(4096, (i) => [String((i % 9) + 1)]); while (parts.length > 1) parts = range(parts.length / 2, (i) => [...parts[2 * i], ...parts[2 * i + 1], i % 3 ? '+' : '-']); return parts[0]; })()]],
+  },
+  {
+    title: 'Asteroid Collision', fn: 'asteroidCollision', params: ['asteroids'],
+    rules: 'The number without its sign is the size. Positive ones move right and negative ones move left, all at the same speed. When two meet, the smaller one is destroyed. Return what is left, in order.',
+    ref: (list) => { const out = []; for (const x of list) { let alive = true; while (alive && x < 0 && out[out.length - 1] > 0) { const top = out[out.length - 1]; if (top <= -x) out.pop(); if (top >= -x) alive = false; } if (alive) out.push(x); } return out; },
+    tests: [[[6, -4, 3]], [[5, -5, 2]], [[2, 4, -7, 1]], [[-3, -1, 2, 8]], [[9]], [[10, 3, -3, -9]], [range(100001, (i) => (i < 50000 ? 5 : i < 100000 ? -5 : 7))]],
+  },
+  {
+    title: 'Decode String', fn: 'decodeString', params: ['s'],
+    rules: 'k[text] means that text is repeated k times. k is from 1 to 300, and brackets can be inside other brackets. Everything else is lowercase letters, and the input is valid.',
+    ref: (s) => { const st = []; let cur = ''; let k = 0; for (const c of s) { if (c >= '0' && c <= '9') k = k * 10 + Number(c); else if (c === '[') { st.push([cur, k]); cur = ''; k = 0; } else if (c === ']') { const [before, n] = st.pop(); cur = before + cur.repeat(n); } else cur += c; } return cur; },
+    tests: [['2[go]x'], ['12[z]'], ['3[a2[bc]]d'], ['plain'], ['1[q]'], ['2[2[2[k]m]n]'], ['100[ab12[c3[de]]20[f]]']],
+  },
+  {
+    title: 'Insert Interval', fn: 'insert', params: ['intervals', 'newInterval'],
+    rules: 'Each interval is [start, end]. Intervals that only touch, such as [2, 4] and [4, 6], are merged too. The list is sorted by start and may be empty. Return the new list, sorted by start.',
+    ref: (list, [s, e]) => { const out = []; let i = 0; while (i < list.length && list[i][1] < s) { out.push(list[i]); i += 1; } let from = s; let to = e; while (i < list.length && list[i][0] <= e) { from = Math.min(from, list[i][0]); to = Math.max(to, list[i][1]); i += 1; } out.push([from, to]); return out.concat(list.slice(i)); },
+    tests: [[[[1, 2], [5, 7], [9, 12]], [6, 10]], [[[2, 4], [8, 9]], [4, 6]], [[[3, 5]], [7, 8]], [[], [1, 4]], [[[3, 5]], [1, 2]], [[[1, 10]], [3, 4]], [[[2, 3], [5, 7]], [0, 9]], [range(4000, (i) => [i * 5, i * 5 + 3]), [7001, 13000]]],
+  },
+  {
+    title: 'Non-overlapping Intervals', fn: 'eraseOverlapIntervals', params: ['intervals'],
+    rules: 'Each interval is [start, end] with start before end, in any order. Intervals that only touch, such as [1, 3] and [3, 5], do not overlap.',
+    ref: (list) => { let kept = 0; let end = -Infinity; for (const [s, e] of [...list].sort((a, b) => a[1] - b[1])) if (s >= end) { kept += 1; end = e; } return list.length - kept; },
+    tests: [[[[1, 4], [3, 6], [5, 8]]], [[[1, 3], [3, 5], [5, 9]]], [[[1, 10], [2, 3], [7, 9], [4, 6]]], [[[2, 5]]], [[[1, 2], [1, 2], [1, 2]]], [[[0, 4], [-5, -1], [-2, 3]]], [range(200, (i) => { const s = (i * 37) % 200; return [s, s + 3 + ((i * 11) % 17)]; })]],
+  },
+  {
+    title: 'Jump Game II', fn: 'jump', params: ['nums'],
+    rules: 'You start at index 0. nums[i] is the longest jump you can make from index i; shorter jumps are allowed. The last index can always be reached.',
+    ref: (a) => { let jumps = 0; let end = 0; let reach = 0; for (let i = 0; i < a.length - 1; i += 1) { reach = Math.max(reach, i + a[i]); if (i === end) { jumps += 1; end = reach; } } return jumps; },
+    tests: [[[3, 1, 4, 1, 1, 2]], [[1, 1, 1]], [[4, 1, 1, 1, 1]], [[0]], [[2, 0, 1]], [[2, 3, 1, 4, 1, 1, 1, 1]], [range(150, (i) => 1 + ((i * 7) % 5))]],
+  },
+  {
+    title: 'Task Scheduler', fn: 'leastInterval', params: ['tasks', 'n'],
+    rules: 'Each capital letter is one kind of task, and each task takes 1 unit of time. Between two tasks of the same kind there must be at least n units, used for other tasks or left idle. You choose the order. n can be 0 or as large as 400,000, and the answer fits in a 32-bit integer.',
+    ref: (tasks, n) => { const count = {}; for (const t of tasks) count[t] = (count[t] || 0) + 1; const all = Object.values(count); const max = Math.max(...all); return Math.max(tasks.length, (max - 1) * (n + 1) + all.filter((c) => c === max).length); },
+    tests: [[['A', 'A', 'A', 'B'], 2], [['A', 'B', 'C', 'A', 'D', 'E'], 1], [['X', 'X', 'Y', 'Y'], 0], [['Q'], 5], [['A', 'B', 'C', 'A', 'B', 'C'], 2], [['M', 'M', 'M', 'M', 'N', 'N', 'N', 'N', 'P'], 3], [range(5020, (i) => (i < 5000 ? 'A' : 'B')), 400000]],
+  },
+  {
+    title: 'Permutations', fn: 'permute', params: ['nums'], compare: 'sorted',
+    rules: 'A permutation is one way to order all the numbers, so the order inside each one matters. Return the permutations themselves in any order, each exactly once. nums has 1 to 6 numbers.',
+    ref: (nums) => { const out = []; const path = []; const used = nums.map(() => false); const go = () => { if (path.length === nums.length) { out.push([...path]); return; } nums.forEach((x, i) => { if (used[i]) return; used[i] = true; path.push(x); go(); path.pop(); used[i] = false; }); }; go(); return out; },
+    tests: [[[4, 7, 9]], [[3, 8]], [[6, 0, -2]], [[5]], [[-1, -10]], [[2, 1, 12, 21]], [[10, 1, -3, 7, 0, 25]]],
+  },
+  {
+    title: 'Word Search', fn: 'exist', params: ['board', 'word'],
+    rules: 'Adjacent means directly above, below, left or right. The grid has at least one cell and the word at least one letter. All letters are lowercase.',
+    ref: (board, word) => { const go = (r, c, i) => { if (i === word.length) return true; if (r < 0 || c < 0 || r >= board.length || c >= board[0].length || board[r][c] !== word[i]) return false; board[r][c] = '#'; const ok = go(r + 1, c, i + 1) || go(r - 1, c, i + 1) || go(r, c + 1, i + 1) || go(r, c - 1, i + 1); board[r][c] = word[i]; return ok; }; return board.some((row, r) => row.some((_, c) => go(r, c, 0))); },
+    tests: [[[['c', 'a', 't'], ['x', 'r', 's'], ['o', 'e', 'd']], 'cars'], [[['a', 'b']], 'aba'], [[['n', 'o'], ['e', 't']], 'note'], [[['q']], 'q'], [[['q']], 'qq'], [[['a', 'a', 'a'], ['a', 'a', 'a']], 'aaaaaa'], [[['s', 'e', 'e'], ['n', 'x', 'k']], 'seen'], [range(40, (r) => range(40, (c) => 'abcdefghijklmnopqrstuvwxyz'[(r * 5 + c) % 26])), `${range(29, (i) => 'abcdefghijklmnopqrstuvwxyz'[(i + 4 * Math.floor(i / 3)) % 26]).join('')}m`]],
+  },
+  {
+    title: 'Course Schedule', fn: 'canFinish', params: ['numCourses', 'prerequisites'],
+    rules: 'Courses are numbered from 0 to numCourses - 1. A pair [a, b] means that b must be finished before a. No pair is repeated, and no course needs itself.',
+    ref: (n, pairs) => { const next = Array.from({ length: n }, () => []); const waits = Array(n).fill(0); for (const [a, b] of pairs) { next[b].push(a); waits[a] += 1; } const queue = []; waits.forEach((w, c) => { if (w === 0) queue.push(c); }); for (let i = 0; i < queue.length; i += 1) for (const a of next[queue[i]]) { waits[a] -= 1; if (waits[a] === 0) queue.push(a); } return queue.length === n; },
+    tests: [[4, [[2, 0], [3, 2]]], [3, [[0, 1], [1, 2], [2, 0]]], [5, [[4, 1], [4, 2], [1, 3], [2, 3]]], [1, []], [4, [[0, 3], [3, 0]]], [6, [[1, 0], [2, 1], [4, 3], [5, 4], [3, 5]]], [1000, range(2925, (i) => { const c = 25 + Math.floor(i / 3); return [c, (Math.floor(c / 25) - 1) * 25 + (((c % 25) + (i % 3) * 7) % 25)]; })]],
+  },
+  {
+    title: 'Rotting Oranges', fn: 'orangesRotting', params: ['grid'],
+    rules: '0 is an empty cell, 1 is a fresh orange and 2 is a rotten one. Adjacent means directly above, below, left or right. Return 0 if there are no fresh oranges at the start.',
+    ref: (grid) => { const g = grid.map((r) => [...r]); let edge = []; let fresh = 0; g.forEach((row, r) => row.forEach((x, c) => { if (x === 2) edge.push([r, c]); if (x === 1) fresh += 1; })); let t = 0; while (fresh && edge.length) { const next = []; for (const [r, c] of edge) for (const [a, b] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) if (g[a]?.[b] === 1) { g[a][b] = 2; fresh -= 1; next.push([a, b]); } edge = next; t += 1; } return fresh ? -1 : t; },
+    tests: [[[[2, 1, 1], [0, 1, 1]]], [[[1, 1, 2, 1], [1, 0, 0, 1]]], [[[2, 0, 1]]], [[[0]]], [[[1]]], [[[2, 2], [2, 0]]], [[[1, 1, 1], [1, 2, 1], [1, 1, 1]]], [range(25, (r) => range(25, (c) => (r === 0 && c === 0 ? 2 : r % 6 === 5 && c % 4 === 1 ? 0 : 1)))]],
+  },
+  {
+    title: 'House Robber II', fn: 'rob', params: ['nums'],
+    rules: 'nums[i] is the money in house i. You may not rob two neighbouring houses, and the first and last houses are neighbours. There is at least one house. Return the most money you can take.',
+    ref: (a) => { if (a.length === 1) return a[0]; const line = (list) => { let take = 0; let skip = 0; for (const x of list) [take, skip] = [skip + x, Math.max(take, skip)]; return Math.max(take, skip); }; return Math.max(line(a.slice(1)), line(a.slice(0, -1))); },
+    tests: [[[7, 1, 2, 6]], [[4, 9, 2, 8]], [[3, 5, 4]], [[8]], [[2, 6]], [[0, 0, 0]], [[5, 1, 1, 9, 3, 2]], [randomInts(200, 0, 400, 61)]],
+  },
+  {
+    title: 'Coin Change II', fn: 'change', params: ['amount', 'coins'],
+    rules: 'You have as many of each coin as you need. The same coins in a different order count once. There is one way to make 0: use no coins. The coins are positive and all different. The answer fits in a 32-bit integer.',
+    ref: (amount, coins) => { const dp = Array(amount + 1).fill(0); dp[0] = 1; for (const c of coins) for (let a = c; a <= amount; a += 1) dp[a] += dp[a - c]; return dp[amount]; },
+    tests: [[6, [1, 2, 4]], [8, [3, 5]], [7, [2, 4]], [0, [3]], [5, [9]], [12, [5, 2, 3]], [280, [2, 3, 5, 7, 8, 9, 11, 13, 16, 20]]],
+  },
+  {
+    title: 'Partition Equal Subset Sum', fn: 'canPartition', params: ['nums'],
+    rules: 'Every number must go into exactly one of the two subsets. The numbers are positive, and there is at least one.',
+    ref: (a) => { const sum = a.reduce((x, y) => x + y, 0); if (sum % 2) return false; const can = new Set([0]); for (const x of a) for (const s of [...can]) if (s + x <= sum / 2) can.add(s + x); return can.has(sum / 2); },
+    tests: [[[3, 3, 2, 2, 2]], [[1, 2, 5]], [[4, 1, 3]], [[6]], [[5, 5]], [[2, 2, 3, 5]], [range(121, (i) => (i === 120 ? 2 : 2 + 2 * ((i * 7) % 19)))]],
+  },
 ];
 
 // C++ signatures: [return type, ...parameter types], in the same order as `params`.
@@ -432,6 +524,21 @@ const CPP = {
   'Search Insert Position': ['int', V, 'int'],
   'Find First and Last Position of Element in Sorted Array': ['vector<int>', V, 'int'],
   'Search a 2D Matrix': ['bool', 'vector<vector<int>>&', 'int'],
+  'Median of Two Sorted Arrays': ['double', V, V],
+  'Evaluate Reverse Polish Notation': ['int', 'vector<string>&'],
+  'Asteroid Collision': ['vector<int>', V],
+  'Decode String': [S, S],
+  'Insert Interval': ['vector<vector<int>>', 'vector<vector<int>>&', V],
+  'Non-overlapping Intervals': ['int', 'vector<vector<int>>&'],
+  'Jump Game II': ['int', V],
+  'Task Scheduler': ['int', 'vector<char>&', 'int'],
+  Permutations: ['vector<vector<int>>', V],
+  'Word Search': ['bool', 'vector<vector<char>>&', S],
+  'Course Schedule': ['bool', 'int', 'vector<vector<int>>&'],
+  'Rotting Oranges': ['int', 'vector<vector<int>>&'],
+  'House Robber II': ['int', V],
+  'Coin Change II': ['int', 'int', V],
+  'Partition Equal Subset Sum': ['bool', V],
 };
 
 /** C++ fields for a function: name, typed signature and starter code. */
